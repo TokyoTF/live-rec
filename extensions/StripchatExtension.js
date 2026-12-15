@@ -16,7 +16,7 @@ export default class StripchatExtension {
         'https://*.doppiocdn.media/*',
         'https://*.sacdnssedge.com/*'
       ],
-      version: '1.1.0'
+      version: '1.1.1'
     }
     this.extension = new ExtensionExtra(this.config)
     this.status_types = this.extension.status_types
@@ -36,9 +36,12 @@ export default class StripchatExtension {
 
   async getInfo(nametag) {
     const res = await this.scrapeApi(nametag)
-    const cam = res.user.user
+    const cam = res.user?.user || {}
+    // The cam API no longer returns isCamActive/streamName: a public show
+    // with isCamAvailable=true is online, and the stream name is the
+    // numeric user id (master playlist is keyed by it, not the nametag).
     const status =
-      cam.status == 'public' && res.cam.isCamAvailable && res.cam.isCamActive
+      cam.status == 'public' && res.cam?.isCamAvailable && res.cam?.isCamActive !== false
         ? this.status_types.ONLINE
         : cam.status == 'private' ||
             cam.status == 'groupShow' ||
@@ -52,7 +55,8 @@ export default class StripchatExtension {
               ? this.status_types.NOT_EXIST
               : this.status_types.OFFLINE
 
-    const streamName = res.cam.streamName || null
+    const streamName =
+      res.cam?.streamName || res.cam?.userStreamName || (cam.id != null ? String(cam.id) : null)
 
     return { status, thumb: this.getThumb(streamName, status), streamName }
   }

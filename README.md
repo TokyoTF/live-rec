@@ -20,13 +20,17 @@
 ## About
 **Live Rec** is a desktop application built with Electron that automatically monitors and records live streams from multiple cam platforms. It runs in the system tray, detects when models go online, and starts recording — no manual intervention needed.
 
+Beyond the GUI, an optional **Web Dashboard** lets you control recordings from your phone/TV browser while the app keeps running in the tray. See [Web Dashboard](#web-dashboard).
+
 <details>
 <summary><b>Why use Live Rec?</b></summary>
 
 - **Set it and forget it** — add models to your list and the app handles the rest.
-- **Resilient recordings** — MKV format means partial files are still playable.
+- **Resilient recordings** — MKV format means partial files are still playable, and recordings are finalized gracefully so duration/seek work in players like Jellyfin.
 - **Multi-platform** — supports several sites from a single interface.
-- **Smart splitting** — automatically concatenates segments after private/public transitions.
+- **Smart splitting** — segments recorded around private/public transitions are merged into one file **with chapters** at each transition.
+- **Per-model rules** — resolution cap, max duration, recording hours and retention per model.
+- **Runs everywhere** — GUI and Web Dashboard share the same recording engine.
 
 </details>
 
@@ -43,6 +47,7 @@
 - **Manual Recording** — one-click start/stop
 - **Auto Resume** — reconnects after disconnections
 - **System Tray** — runs in background
+- **Graceful finalize** — recordings end cleanly (duration + seek index intact)
 
 </td>
 <td width="50%">
@@ -52,6 +57,7 @@
 - **Recording Stats** — codec, bitrate, FPS, resolution
 - **Session Stats** — tracks daily/total recordings
 - **Smart Folders** — auto-organized by model & date
+- **Web Dashboard** — control from any browser on your network
 
 </td>
 </tr>
@@ -63,17 +69,24 @@
 - Adjustable status check intervals
 - Max recording file size (auto-split)
 - Pause on private shows
+- Per-model rules (sliders icon on each card)
+- Retention cleanup (global + per-model)
+- Jellyfin integration (.nfo + poster + library refresh)
+- Backup / restore (config + reclist + calendar)
 
 </td>
 <td>
 
 ### Advanced
-- Local proxy for Camsoda streams
+- Local proxy for Camsoda streams (master-based, keeps audio)
 - Cloudflare bypass for protected sites (impit)
-- Local HLS proxy for Stripchat (hardcoded pkey)
+- Stripchat local HLS proxy (hardcoded pkey)
+- Chaturbate proxy with merged live-window + prefetch (no expired segments)
+- Bongacams proxy with merged window + prefetch
+- Chapters at private/public transitions when merging segments
 - Resilient reconnect lifecycle (pause on private, force stop)
+- Web Dashboard API for automation
 - Configurable date formats
-- Auto-delete old recordings
 
 </td>
 </tr>
@@ -133,12 +146,43 @@ The built-in **Stats** panel provides comprehensive insights into your recording
 
 | Site | Status | Auto-Record | Notes |
 |:---|:---:|:---:|:---|
-| **Bongacams** | ✅ | ✅ | Cloudflare bypass via impit (browser TLS fingerprint) |
+| **Bongacams** | ✅ | ✅ | impit (Cloudflare bypass) + local proxy with merged window (BCVProxy) |
 | **Cam4** | ✅ | ✅ | — |
-| **Camsoda** | ✅ | ✅ | Uses local proxy for stream rewriting |
-| **Chaturbate** | ✅ | ✅ | Uses local proxy (CBProxy) |
+| **Camsoda** | ✅ | ✅ | Local proxy; records from the master playlist so audio is kept |
+| **Chaturbate** | ✅ | ✅ | impit + local proxy (CBProxy) with merged window & prefetch |
 | **Dreamcam** | ❌ | — | Not implemented |
-| **Stripchat** | ✅ | ✅ | Uses local HLS proxy (StripchatProxy) |
+| **Stripchat** | ✅ | ✅ | Local HLS proxy (StripchatProxy, hardcoded pkey) |
+
+## Per-Model Rules & Retention
+
+Click the **setting icon** on any model card to set rules for that model (stored in `reclist[].rules`):
+
+- **Max height** — cap auto-recordings to a resolution (manual selection is untouched)
+- **Max minutes** — auto-stop after N minutes (overrides the global limit)
+- **Recording hours** — only auto-record between two hours (wraps midnight; manual REC always works)
+- **Retention days / Keep last N** — per-model cleanup, overriding the global retention in Settings
+
+Merged segments (e.g. after a private pause) get **MKV chapters** at each segment boundary when concatenated with mkvmerge or ffmpeg.
+
+---
+
+## Web Dashboard
+
+Enable the **Web Dashboard** in Settings (port + optional token) to control Live Rec from any browser on your network while the app runs in the tray:
+
+**Web Dashboard** features: collapsible icon sidebar (**Models** / **Stats**), live status with recording/online models always on top, search + status filters, thumbnails and REC/STOP controls, and a small JSON API:
+
+| Endpoint | Description |
+|:---|:---|
+| `GET /api/state` | All models with real status + recording state |
+| `GET /api/models?status=online\|recording\|private\|offline` | Filtered model list |
+| `GET /api/stats` | Counts, active size, uptime |
+| `POST /api/start` / `/api/stop` | `{ "nametag": "...", "provider": "..." }` |
+| `POST /api/add` / `/api/remove` | Manage the model list |
+| `POST /api/shutdown` | Quit the app |
+
+> [!TIP]
+> Set `LIVE_REC_HOME` to relocate the data folder (config, calendar, logs) — handy for portable installs or running an isolated instance.
 
 ## Platform Support
 
@@ -165,7 +209,7 @@ The built-in **Stats** panel provides comprehensive insights into your recording
 <details>
 <summary><b>Development Requirements</b></summary>
 
-- [Node.js](https://nodejs.org/) 18+ or [Bun](https://bun.sh/)
+- [Node.js](https://nodejs.org/) 26+ or [Bun](https://bun.sh/)
 - npm, yarn, or bun package manager
 
 </details>
@@ -187,6 +231,7 @@ npm run dev
 
 # Build for production
 npm run build
+
 ```
 
 ---
@@ -201,13 +246,19 @@ The app stores its configuration at `Documents/live-rec/config.json`.
 | Key | Type | Description |
 |:---|:---|:---|
 | `savefolder` | `string` | Base path for recordings |
-| `recformat` | `string` | Output format (`mkv` recommended) |
+| `recformat` | `string` | Output format: `mkv` (recommended), `mp4`, `mov`, `ts` (stream copy) or `webm` (live-transcodes to VP9+Opus — heavy CPU) |
 | `dateformat` | `string` | Filename date format |
 | `autocreatefolder` | `boolean` | Auto-create subfolders |
 | `maxrecfilesize` | `number` | Max file size in MB before split |
 | `pauseforprivate` | `boolean` | Pause recording during private shows |
 | `useragent` | `string` | Custom User-Agent for requests |
 | `ffmpegselect` | `string` | Path to ffmpeg binary |
+| `maxrecduration` | `number` | Global max recording length (minutes, 0 = off) |
+| `concatonresume` | `boolean` | Merge segments after private pauses |
+| `retentiondays` | `number` | Auto-delete recordings older than N days (0 = off) |
+| `jellyfinenabled` | `boolean` | Write .nfo/poster and refresh Jellyfin library |
+| `jellyfinurl` / `jellyfinapikey` | `string` | Jellyfin server URL and API key |
+| `webenabled` / `webport` / `webtoken` | `boolean`/`number`/`string` | Web Dashboard toggle, port and access token |
 
 </details>
 
@@ -225,6 +276,7 @@ The app stores its configuration at `Documents/live-rec/config.json`.
 > - If your PC struggles or you are low on storage, **consider disabling Pause on Private** to avoid heavy concatenation overhead.
 > - For faster MKV concatenation, install [MKVToolNix](https://mkvtoolnix.download/) (`mkvmerge`). The app will automatically use it for MKV files instead of ffmpeg, which is significantly faster for large files. You can set the path in **Settings** or leave it auto-detected if `mkvmerge` is in your PATH.
 > - For other formats (MP4, TS), ffmpeg is used by default.
+> - Merged recordings get **chapters** at each segment boundary, marking where each public/private transition happened.
 
 ---
 
@@ -261,10 +313,34 @@ Bongacams is protected by Cloudflare. The app uses `impit` (browser TLS fingerpr
 
 </details>
 
-Camsoda uses a local proxy to rewrite stream URLs. If recording fails:
+<details>
+<summary><b>Camsoda not recording</b></summary>
+
+Camsoda uses a local proxy to rewrite stream URLs (recording starts from the master playlist so audio is kept). If recording fails:
 
 - Check that port `19337` is not in use by another process
 - Ensure Cloudflare cookies are being captured correctly
+
+</details>
+
+<details>
+<summary><b>Recordings show no duration / can't seek in Jellyfin (or other players)</b></summary>
+
+Older recordings that were stopped abruptly may lack the MKV Duration/Cues index, so players can't show duration or seek. New recordings are finalized gracefully (and auto-remuxed if needed). To repair an old file without re-encoding:
+
+```bash
+ffmpeg -i file.mkv -c copy fixed.mkv
+```
+
+Then refresh the file's metadata in Jellyfin.
+
+</details>
+
+<details>
+<summary><b>Web Dashboard can't connect</b></summary>
+
+- Make sure the Web Dashboard is enabled in Settings and the app is running.
+- Check the port/token in Settings (`webport` / `webtoken`) match what you're connecting with (`http://<your-ip>:8787?token=...`).
 
 </details>
 

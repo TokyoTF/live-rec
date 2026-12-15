@@ -21,14 +21,40 @@
     openLogs,
     isDev, devmode, setDevMode, syncDevExtensions,
     mkvmergePath, mkvmergeEnabled, setMkvmergeEnabled, selectMkvmerge,
+    jellyfinEnabled, setJellyfinEnabled, jellyfinUrl, setJellyfinUrl, jellyfinApiKey, setJellyfinApiKey,
+    retentionDays, setRetentionDays,
+    webEnabled, setWebEnabled, webPort, setWebPort, webToken, setWebToken,
+    exportConfig, importConfig,
     DATE_FORMATS, providers
   } from '@lib/store.js'
+  import { invoke, send } from '@lib/ipc.js'
   import {
     FolderIcon, FileIcon, ServerIcon, SaveIcon,
     LayoutGrid, LayoutList, Bell, Layers, XIcon,
     CpuIcon, TimerIcon, Minimize2Icon, RefreshCcwIcon, GlobeIcon, UserIcon,
     GitBranchIcon, CodeIcon, Heart, FileText, HardDrive as HardDriveIcon
   } from 'lucide-svelte'
+
+  let jellyfinTestMsg = $state('')
+  let dashboardUrl = $derived(`http://localhost:${$webPort}${$webToken ? `?token=${$webToken}` : ''}`)
+  let dashboardUrlLabel = $derived(`http://localhost:${$webPort}`)
+
+  function openWebDashboard(e) {
+    e.preventDefault()
+    send('open:external', dashboardUrl)
+  }
+
+  async function testJellyfin() {
+    jellyfinTestMsg = 'Testing…'
+    try {
+      const res = await invoke('jellyfin:test', {})
+      jellyfinTestMsg = res?.ok
+        ? `Connected ✓ ${res.serverName || ''} ${res.version || ''}`.trim()
+        : `Failed: ${res?.error || 'unknown error'}`
+    } catch (e) {
+      jellyfinTestMsg = `Failed: ${e?.message || e}`
+    }
+  }
 </script>
 
 {#if $isSettingsOpen}
@@ -188,7 +214,11 @@
                   <option value="mp4">MP4</option>
                   <option value="ts">TS</option>
                   <option value="mov">MOV</option>
+                  <option value="webm">WebM (transcodes to VP9 — heavy CPU)</option>
                 </select>
+                {#if $recFormat === 'webm'}
+                  <p class="text-[10px] text-amber-400/70 mt-1">WebM can't stream-copy H.264/AAC: video is transcoded live to VP9 + Opus. Needs a strong CPU, especially for 1080p.</p>
+                {/if}
               </div>
             </div>
 
@@ -629,8 +659,106 @@
               onclick={openLogs}
             >
               <FileText size={14} />
-              Ver Logs
+              View Logs
             </button>
+          </div>
+        </section>
+
+        <!-- ═══ Jellyfin Section ═══ -->
+        <section class="space-y-3 pb-6">
+          <h3 class="text-xs font-semibold text-white/40 uppercase tracking-wider">Jellyfin Integration</h3>
+          <div class="space-y-2">
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-800/80 border border-white/5 cursor-pointer">
+              <div class="flex-1">
+                <p class="text-[11px] text-white/40">Refresh library after recording</p>
+                <p class="text-[10px] text-white/30">Also writes a .nfo and poster.jpg next to each finished file.</p>
+              </div>
+              <div class="switch">
+                <input type="checkbox" checked={$jellyfinEnabled} onchange={(e) => setJellyfinEnabled(e.target.checked)} />
+                <span class="slider"></span>
+              </div>
+            </label>
+            {#if $jellyfinEnabled}
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-800/80 border border-white/5">
+                <div class="flex-1">
+                  <p class="text-[11px] text-white/40 mb-1">Server URL</p>
+                  <input type="text" placeholder="http://192.168.1.10:8096" value={$jellyfinUrl} oninput={(e) => setJellyfinUrl(e.target.value)} class="w-full px-4 py-2 rounded-xl bg-surface-700 border border-surface-600 text-xs text-white/80 placeholder-white/25 outline-none focus:border-accent-500 transition-all font-mono" />
+                </div>
+              </div>
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-800/80 border border-white/5">
+                <div class="flex-1">
+                  <p class="text-[11px] text-white/40 mb-1">API Key (Dashboard → Advanced → API Keys)</p>
+                  <input type="password" value={$jellyfinApiKey} oninput={(e) => setJellyfinApiKey(e.target.value)} class="w-full px-4 py-2 rounded-xl bg-surface-700 border border-surface-600 text-xs text-white/80 placeholder-white/25 outline-none focus:border-accent-500 transition-all font-mono" />
+                </div>
+                <button class="px-4 py-2 rounded-xl bg-surface-700 hover:bg-surface-600 border border-white/8 text-xs font-medium text-white/80 transition-all cursor-pointer shrink-0" onclick={testJellyfin}>Test</button>
+              </div>
+              {#if jellyfinTestMsg}
+                <p class="text-[10px] text-white/40 px-1">{jellyfinTestMsg}</p>
+              {/if}
+            {/if}
+          </div>
+        </section>
+
+        <!-- ═══ Storage & Retention Section ═══ -->
+        <section class="space-y-3 pb-6">
+          <h3 class="text-xs font-semibold text-white/40 uppercase tracking-wider">Storage &amp; Retention</h3>
+          <div class="space-y-2">
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-800/80 border border-white/5">
+              <HardDriveIcon size={16} class="text-amber-400 shrink-0" />
+              <div class="flex-1">
+                <p class="text-[11px] text-white/40 mb-1">Auto-delete recordings older than (days)</p>
+                <div class="flex items-center gap-3">
+                  <input type="number" min="0" placeholder="0 = Off" value={$retentionDays || ''} oninput={(e) => setRetentionDays(parseInt(e.target.value) || 0)} class="w-24 px-4 py-2 rounded-xl bg-surface-700 border border-surface-600 text-xs text-white/80 outline-none focus:border-amber-500 transition-all font-mono" />
+                  <p class="text-[10px] text-white/30">Per-model rules (sliders icon on a card) override this. Cleanup runs at startup.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Backup -->
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-800/80 border border-white/5">
+              <div class="flex-1">
+                <p class="text-[11px] text-white/40">Backup</p>
+                <p class="text-[10px] text-white/30">Export/import config + reclist + calendar. Restart the app after importing.</p>
+              </div>
+              <button class="px-4 py-2 rounded-xl bg-surface-700 hover:bg-surface-600 border border-white/8 text-xs font-medium text-white/80 transition-all cursor-pointer shrink-0" onclick={exportConfig}>Export</button>
+              <button class="px-4 py-2 rounded-xl bg-surface-700 hover:bg-surface-600 border border-white/8 text-xs font-medium text-white/80 transition-all cursor-pointer shrink-0" onclick={importConfig}>Import</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══ Web Dashboard Section ═══ -->
+        <section class="space-y-3 pb-6">
+          <h3 class="text-xs font-semibold text-white/40 uppercase tracking-wider">Web Dashboard</h3>
+          <div class="space-y-2">
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-800/80 border border-white/5 cursor-pointer">
+              <div class="flex-1">
+                <p class="text-[11px] text-white/40">Enable web dashboard</p>
+                <p class="text-[10px] text-white/30">Control recordings from another device on your network.</p>
+              </div>
+              <div class="switch">
+                <input type="checkbox" checked={$webEnabled} onchange={(e) => setWebEnabled(e.target.checked)} />
+                <span class="slider"></span>
+              </div>
+            </label>
+            {#if $webEnabled}
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-800/80 border border-white/5">
+                <div class="flex-1">
+                  <p class="text-[11px] text-white/40 mb-1">Port</p>
+                  <input type="number" min="1" max="65535" value={$webPort} oninput={(e) => setWebPort(parseInt(e.target.value) || 8787)} class="w-28 px-4 py-2 rounded-xl bg-surface-700 border border-surface-600 text-xs text-white/80 outline-none focus:border-accent-500 transition-all font-mono" />
+                </div>
+              </div>
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-surface-800/80 border border-white/5">
+                <div class="flex-1">
+                  <p class="text-[11px] text-white/40 mb-1">Access token (optional, recommended)</p>
+                  <input type="text" placeholder="secret-token" value={$webToken} oninput={(e) => setWebToken(e.target.value)} class="w-full px-4 py-2 rounded-xl bg-surface-700 border border-surface-600 text-xs text-white/80 placeholder-white/25 outline-none focus:border-accent-500 transition-all font-mono" />
+                  <p class="text-[10px] text-white/30 mt-1">
+                    Open locally:
+                    <a href={dashboardUrl} onclick={openWebDashboard} class="text-accent-400 underline cursor-pointer">{dashboardUrlLabel}</a>
+                    — or from your phone/TV at http://TU-IP:{$webPort}{#if $webToken}?token={$webToken}{/if}
+                  </p>
+                </div>
+              </div>
+            {/if}
           </div>
         </section>
 

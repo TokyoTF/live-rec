@@ -1,6 +1,6 @@
 <script>
-  import { PlayIcon, XIcon, Heart, Activity, Tag } from 'lucide-svelte'
-  import { PROVIDER_COLORS, selectStream, removeRecording, startRec, stopRec, viewMode, autoRec, autoRecMode, reclist, showStats, showTags, updateTags } from '@lib/store.js'
+  import { PlayIcon, XIcon, Heart, Activity, Tag, SlidersHorizontal } from 'lucide-svelte'
+  import { PROVIDER_COLORS, selectStream, removeRecording, startRec, stopRec, viewMode, autoRec, autoRecMode, reclist, showStats, showTags, updateTags, updateModelRules } from '@lib/store.js'
   import { send } from '@lib/ipc.js'
   import { onMount, onDestroy, tick } from 'svelte'
 
@@ -108,6 +108,37 @@
     }
   }
 
+  let showRules = $state(false)
+  let ruleDraft = $state(null)
+  let modelRules = $derived($reclist.find(r => r.nametag === nametag && r.provider === provider)?.rules || {})
+  let hasRules = $derived(Object.values(modelRules).some(v => v !== null && v !== 0 && v !== ''))
+
+  function openRules() {
+    ruleDraft = {
+      maxHeight: modelRules.maxHeight || 0,
+      maxMinutes: modelRules.maxMinutes || 0,
+      fromHour: modelRules.fromHour ?? '',
+      toHour: modelRules.toHour ?? '',
+      retentionDays: modelRules.retentionDays || 0,
+      keepLast: modelRules.keepLast || 0
+    }
+    showRules = !showRules
+  }
+
+  function saveRules() {
+    const num = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) && n > 0 ? n : 0 }
+    const hour = (v) => (v === '' || v == null ? null : parseInt(v, 10))
+    updateModelRules(nametag, provider, {
+      maxHeight: num(ruleDraft.maxHeight),
+      maxMinutes: num(ruleDraft.maxMinutes),
+      fromHour: hour(ruleDraft.fromHour),
+      toHour: hour(ruleDraft.toHour),
+      retentionDays: num(ruleDraft.retentionDays),
+      keepLast: num(ruleDraft.keepLast)
+    })
+    showRules = false
+  }
+
   function addTag(e) {
     if (e.key === 'Enter' && tagInput.trim()) {
       const newTag = tagInput.trim().toLowerCase()
@@ -189,6 +220,58 @@
             class={isFavorite ? 'fill-rose-500 text-rose-500' : 'text-white/40 hover:text-white/70'}
           />
         </button>
+
+        <div class="relative">
+          <button
+            class="p-1 rounded-full hover:bg-surface-600 transition-all cursor-pointer"
+            onclick={openRules}
+            title="Recording rules"
+          >
+            <SlidersHorizontal size={14} class={hasRules ? 'text-accent-400' : 'text-white/40 hover:text-white/70'} />
+          </button>
+          {#if showRules}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div class="absolute top-full right-0 mt-1 p-3 bg-surface-900 border border-white/10 rounded-lg shadow-xl z-50 w-52 space-y-2" onclick={(e) => e.stopPropagation()}>
+              <p class="text-[11px] font-semibold text-white/70">Recording rules</p>
+              <label class="block text-[10px] text-white/40">Max height (auto-rec)
+                <select bind:value={ruleDraft.maxHeight} class="w-full mt-0.5 px-1.5 py-1 bg-surface-700 border border-white/10 rounded-md text-[11px] text-white/80 outline-none">
+                  <option value={0}>Any</option>
+                  <option value={2160}>2160p</option>
+                  <option value={1440}>1440p</option>
+                  <option value={1080}>1080p</option>
+                  <option value={720}>720p</option>
+                  <option value={480}>480p</option>
+                  <option value={360}>360p</option>
+                </select>
+              </label>
+              <label class="block text-[10px] text-white/40">Max minutes (0 = global)
+                <input type="number" min="0" bind:value={ruleDraft.maxMinutes} class="w-full mt-0.5 px-1.5 py-1 bg-surface-700 border border-white/10 rounded-md text-[11px] text-white/80 outline-none" />
+              </label>
+              <div class="flex gap-2">
+                <label class="flex-1 text-[10px] text-white/40">From hour
+                  <select bind:value={ruleDraft.fromHour} class="w-full mt-0.5 px-1.5 py-1 bg-surface-700 border border-white/10 rounded-md text-[11px] text-white/80 outline-none">
+                    <option value="">Any</option>
+                    {#each Array.from({ length: 24 }, (_, i) => i) as h}<option value={h}>{h}:00</option>{/each}
+                  </select>
+                </label>
+                <label class="flex-1 text-[10px] text-white/40">To hour
+                  <select bind:value={ruleDraft.toHour} class="w-full mt-0.5 px-1.5 py-1 bg-surface-700 border border-white/10 rounded-md text-[11px] text-white/80 outline-none">
+                    <option value="">Any</option>
+                    {#each Array.from({ length: 24 }, (_, i) => i) as h}<option value={h}>{h}:00</option>{/each}
+                  </select>
+                </label>
+              </div>
+              <label class="block text-[10px] text-white/40">Retention days (0 = global)
+                <input type="number" min="0" bind:value={ruleDraft.retentionDays} class="w-full mt-0.5 px-1.5 py-1 bg-surface-700 border border-white/10 rounded-md text-[11px] text-white/80 outline-none" />
+              </label>
+              <label class="block text-[10px] text-white/40">Keep last N (0 = off)
+                <input type="number" min="0" bind:value={ruleDraft.keepLast} class="w-full mt-0.5 px-1.5 py-1 bg-surface-700 border border-white/10 rounded-md text-[11px] text-white/80 outline-none" />
+              </label>
+              <button class="w-full px-2 py-1.5 rounded-md bg-accent-500 hover:bg-accent-400 text-white text-[11px] font-semibold transition-all cursor-pointer" onclick={saveRules}>Save rules</button>
+            </div>
+          {/if}
+        </div>
 
         {#if $showTags}
         <div class="relative" bind:this={tagWrapper}>

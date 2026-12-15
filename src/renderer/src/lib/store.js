@@ -94,6 +94,13 @@ export const extBranch = writable('main')
 export const maxproxytry = writable(3)
 export const mkvmergePath = writable('')
 export const mkvmergeEnabled = writable(true)
+export const jellyfinEnabled = writable(false)
+export const jellyfinUrl = writable('')
+export const jellyfinApiKey = writable('')
+export const retentionDays = writable(0)
+export const webEnabled = writable(false)
+export const webPort = writable(8787)
+export const webToken = writable('')
 export const providers = writable([])
 
 export const recordingHistory = writable([])
@@ -224,6 +231,13 @@ export function setRecQuality(v) { recQuality.set(v); saveConfig() }
 export function setExtBranch(v) { extBranch.set(v); saveConfig() }
 export function setMaxProxyTry(v) { maxproxytry.set(v); saveConfig() }
 export function setMkvmergeEnabled(v) { mkvmergeEnabled.set(v); saveConfig() }
+export function setJellyfinEnabled(v) { jellyfinEnabled.set(v); saveConfig() }
+export function setJellyfinUrl(v) { jellyfinUrl.set(v); saveConfig() }
+export function setJellyfinApiKey(v) { jellyfinApiKey.set(v); saveConfig() }
+export function setRetentionDays(v) { retentionDays.set(v); saveConfig() }
+export function setWebEnabled(v) { webEnabled.set(v); saveConfig(); send('web:reload') }
+export function setWebPort(v) { webPort.set(v); saveConfig(); send('web:reload') }
+export function setWebToken(v) { webToken.set(v); saveConfig(); send('web:reload') }
 
 // Config Methods
 export function selectFolder() { send('Select:Folder', { type: 'folder' }) }
@@ -267,6 +281,13 @@ export function saveConfig() {
       { name: 'maxproxytry', value: get(maxproxytry) },
       { name: 'mkvmergepath', value: get(mkvmergePath) },
       { name: 'mkvmergenable', value: get(mkvmergeEnabled) },
+      { name: 'jellyfinenabled', value: get(jellyfinEnabled) },
+      { name: 'jellyfinurl', value: get(jellyfinUrl) },
+      { name: 'jellyfinapikey', value: get(jellyfinApiKey) },
+      { name: 'retentiondays', value: get(retentionDays) },
+      { name: 'webenabled', value: get(webEnabled) },
+      { name: 'webport', value: get(webPort) },
+      { name: 'webtoken', value: get(webToken) },
       { name: 'devmode', value: get(devmode) },
       { name: 'recordinghistory', value: get(recordingHistory) },
       { name: 'alltimestats', value: get(allTimeStats) },
@@ -332,20 +353,29 @@ export function getRecordingCount() { return get(recordingCount) }
 export function getTotalCount() { return get(totalCount) }
 
 // Recorder Methods
-function pickUrl(resolutions) {
-  if (!resolutions?.length) return ''
-  const q = get(recQuality)
-  if (q === 'lowest') return resolutions[resolutions.length - 1].url
-  if (q === 'optimal') return resolutions[Math.floor(resolutions.length / 2)].url
-  return resolutions[0].url // 'best'
+function applyMaxHeight(resolutions, rules) {
+  const cap = rules?.maxHeight > 0 ? rules.maxHeight : null
+  if (!cap || !resolutions?.length) return resolutions
+  const under = resolutions.filter(r => (r.resolution?.height || 0) <= cap)
+  return under.length ? under : [resolutions[resolutions.length - 1]]
 }
 
-function pickResolution(resolutions) {
-  if (!resolutions?.length) return null
+function pickUrl(resolutions, rules) {
+  const list = applyMaxHeight(resolutions, rules)
+  if (!list?.length) return ''
   const q = get(recQuality)
-  if (q === 'lowest') return resolutions[resolutions.length - 1]
-  if (q === 'optimal') return resolutions[Math.floor(resolutions.length / 2)]
-  return resolutions[0] // 'best'
+  if (q === 'lowest') return list[list.length - 1].url
+  if (q === 'optimal') return list[Math.floor(list.length / 2)].url
+  return list[0].url // 'best'
+}
+
+function pickResolution(resolutions, rules) {
+  const list = applyMaxHeight(resolutions, rules)
+  if (!list?.length) return null
+  const q = get(recQuality)
+  if (q === 'lowest') return list[list.length - 1]
+  if (q === 'optimal') return list[Math.floor(list.length / 2)]
+  return list[0] // 'best'
 }
 
 export function setOrderByStatus(v) {
@@ -411,6 +441,31 @@ export function updateTags(nametag, provider, tags) {
   send('Modify:config', { name: 'reclist', value: get(reclist) })
 }
 
+// Per-model recording rules (stored in reclist[].rules):
+// { maxHeight, maxMinutes, fromHour, toHour, retentionDays, keepLast }
+export function getModelRules(nametag, provider) {
+  const item = get(reclist).find(r => r.nametag === nametag && r.provider === provider)
+  return item?.rules || {}
+}
+
+export function updateModelRules(nametag, provider, rules) {
+  const apply = (list) => list.map(r =>
+    r.nametag === nametag && r.provider === provider ? { ...r, rules } : r)
+  recordings.update(apply)
+  reclist.update(apply)
+  send('Modify:config', { name: 'reclist', value: get(reclist) })
+}
+
+export function withinRecordHours(rules, date = new Date()) {
+  if (!rules || (rules.fromHour == null && rules.toHour == null)) return true
+  const h = date.getHours()
+  const from = rules.fromHour ?? 0
+  const to = rules.toHour ?? 23
+  if (from <= to) return h >= from && h <= to
+  // wraps midnight (e.g. 22 → 6)
+  return h >= from || h <= to
+}
+
 export const allTags = derived(recordings, $r => {
   const tagSet = new Set()
   $r.forEach(r => (r.tags || []).forEach(t => tagSet.add(t)))
@@ -466,7 +521,7 @@ export function selectStream(provider, nametag, url = '') {
   )
 
   if (rec) {
-    const finalUrl = rec.url || pickUrl(rec.resolutions)
+    const finalUrl = rec.url || pickUrl(rec.resolutions, getModelRules(rec.nametag, rec.provider))
     if (finalUrl) {
       currentStream.set({ url: finalUrl, nametag })
     }
@@ -613,6 +668,13 @@ export function init() {
       maxproxytry.set(args.maxproxytry ?? 3)
       mkvmergePath.set(args.mkvmergepath || '')
       mkvmergeEnabled.set(args.mkvmergenable ?? true)
+      jellyfinEnabled.set(args.jellyfinenabled ?? false)
+      jellyfinUrl.set(args.jellyfinurl || '')
+      jellyfinApiKey.set(args.jellyfinapikey || '')
+      retentionDays.set(args.retentiondays ?? 0)
+      webEnabled.set(args.webenabled ?? false)
+      webPort.set(args.webport ?? 8787)
+      webToken.set(args.webtoken || '')
       devmode.set(args.devmode ?? false)
       isDev.set(args.isDev ?? false)
       providers.set(args.providers || [])
@@ -774,8 +836,9 @@ export function init() {
           const now = Date.now()
           const lastAttempt = draft[idx]._recoveryLastAttempt || 0
           const cooldownMs = 30000
+          const hoursOk = withinRecordHours(getModelRules(args.nametag, args.provider))
           if (draft[idx].paused || (prevStatus === 'private' && draft[idx].startTime)) {
-            if (!draft[idx]._recoveryPending) {
+            if (hoursOk && !draft[idx]._recoveryPending) {
               draft[idx]._recoveryPending = true
               draft[idx]._resumeRecording = true
               draft[idx]._recoveryLastAttempt = now
@@ -786,18 +849,18 @@ export function init() {
             const pfp = get(pauseForPrivate)
             if (wasPrivate && !pfp) {
               // pause disabled: recording was already stopped, skip recovery
-            } else if (!draft[idx]._recoveryPending && (now - lastAttempt > cooldownMs)) {
+            } else if (hoursOk && !draft[idx]._recoveryPending && (now - lastAttempt > cooldownMs)) {
               draft[idx]._recoveryPending = true
               draft[idx]._recoveryLastAttempt = now
               send('rec:recovery', { name: args.nametag, provider: args.provider })
             }
           } else if (!draft[idx].resolutions?.length && !draft[idx].statusRec) {
-            if (!draft[idx]._recoveryPending && (now - lastAttempt > cooldownMs)) {
+            if (hoursOk && !draft[idx]._recoveryPending && (now - lastAttempt > cooldownMs)) {
               draft[idx]._recoveryPending = true
               draft[idx]._recoveryLastAttempt = now
               send('rec:recovery', { name: args.nametag, provider: args.provider })
             }
-          } else if (get(autoRec) && !draft[idx].statusRec) {
+          } else if (hoursOk && get(autoRec) && !draft[idx].statusRec) {
             send('rec:auto', { nametag: args.nametag, provider: args.provider })
           }
         }
@@ -840,7 +903,7 @@ export function init() {
       })
       sortRecordings()
       if (args.data.status === 'online' && shouldResume && args.data.resolutions?.length) {
-        const picked = pickResolution(args.data.resolutions)
+        const picked = pickResolution(args.data.resolutions, getModelRules(args.data.nametag, args.provider))
         startRec(args.data.nametag, args.provider, picked?.url || '', args.data.resolutions, picked?.resolution?.height ?? null)
       }
       if (args.data.status === 'online') {
@@ -858,18 +921,20 @@ export function init() {
 
       if (args?.nametag && args?.provider) {
         const rec = get(recordings).find(r => r.nametag === args.nametag && r.provider === args.provider)
-        if (rec && rec.status === 'online' && !rec.statusRec && pickUrl(rec.resolutions)) {
+        const rules = rec ? getModelRules(rec.nametag, rec.provider) : {}
+        if (rec && rec.status === 'online' && !rec.statusRec && withinRecordHours(rules) && pickUrl(rec.resolutions, rules)) {
           if (mode === 'all' || (mode === 'favorites' && $reclist.some(f => f.nametag === args.nametag && f.provider === args.provider && f.favorite === true))) {
-            const picked = pickResolution(rec.resolutions)
+            const picked = pickResolution(rec.resolutions, rules)
             startRec(rec.nametag, rec.provider, picked?.url || '', rec.resolutions, picked?.resolution?.height ?? null)
           }
         }
       } else {
         get(recordings).forEach((rec) => {
-          if (rec.status === 'online' && !rec.statusRec && pickUrl(rec.resolutions)) {
+          const rules = getModelRules(rec.nametag, rec.provider)
+          if (rec.status === 'online' && !rec.statusRec && withinRecordHours(rules) && pickUrl(rec.resolutions, rules)) {
             const isFav = $reclist.some(f => f.nametag === rec.nametag && f.provider === rec.provider && f.favorite === true)
             if (mode === 'all' || (mode === 'favorites' && isFav)) {
-              const picked = pickResolution(rec.resolutions)
+              const picked = pickResolution(rec.resolutions, rules)
               startRec(rec.nametag, rec.provider, picked?.url || '', rec.resolutions, picked?.resolution?.height ?? null)
             }
           }
@@ -918,7 +983,8 @@ export function init() {
               timeFormat: formatTime(newTime)
             }
 
-            const maxMs = get(maxRecDuration) * 60 * 1000
+            const perModelMinutes = n.rules?.maxMinutes > 0 ? n.rules.maxMinutes : get(maxRecDuration)
+            const maxMs = perModelMinutes * 60 * 1000
             if (maxMs > 0 && newTime >= maxMs) {
               stopRec(n.nametag, n.provider, n.resolutions)
             }
@@ -960,6 +1026,7 @@ export function loadFromConfig(reclist) {
     provider: item.provider,
     group: item.group || '',
     tags: item.tags || [],
+    rules: item.rules || {},
     status: 'loading',
     statusRec: false,
     timeRec: 0,

@@ -8,8 +8,12 @@ export default class ChaturbateExtension {
       domain: 'chaturbate.com',
       referer: true,
       get_url_new: true,
+      // mmcdn edge rejects undici's TLS fingerprint (403 "w3: Forbidden")
+      // on playlist/chunklist/segment requests; impit impersonation passes.
+      use_impit: true,
+      impit_browser: 'firefox',
       patterns: ['https://*.chaturbate.com/*', 'https://*.mmcdn.com/*'],
-      version: '2.1.1'
+      version: '2.2.0'
     }
     this.extension = new ExtensionExtra(this.config)
     this.status_types = this.extension.status_types
@@ -20,7 +24,7 @@ export default class ChaturbateExtension {
     body.append('room_slug', nametag)
     body.append('bandwidth', 'high')
 
-    const res = await fetch('https://chaturbate.com/get_edge_hls_url_ajax/', {
+    const res = await this.extension.fetch('https://chaturbate.com/get_edge_hls_url_ajax/', {
       method: 'POST',
       headers: {
         'X-Requested-With': 'XMLHttpRequest',
@@ -58,7 +62,7 @@ export default class ChaturbateExtension {
 
   async #fetchPlaylist(url) {
     try {
-      const res = await fetch(url, {
+      const res = await this.extension.fetch(url, {
         headers: { 'User-Agent': IPAD_UA },
         signal: AbortSignal.timeout(10000)
       })
@@ -95,7 +99,7 @@ export default class ChaturbateExtension {
   }
 
   async extract(nametag, cachedData = null) {
-    const { res, status, thumb } = await this.getInfo(nametag)
+    const { res, status, thumb } = cachedData || (await this.getInfo(nametag))
 
     if (status === this.status_types.OFFLINE || status === this.status_types.NOT_EXIST) {
       return this.extension.createResponse({ nametag, status, thumb })

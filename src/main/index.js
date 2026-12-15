@@ -29,10 +29,24 @@ import {
 } from 'node:fs'
 import { pathToFileURL } from 'url'
 import SiteExtra from '../../lib/SiteExtra.js'
-import CamsodaProxy from '../../lib/camsodaProxy.class.js'
+import {
+  runtime,
+  loadExtensions as coreLoadExtensions,
+  trackModelStatus,
+  statusResolutions,
+  camsodaProxiedMasterUrl,
+  applyWebDashboard as coreApplyWebDashboard,
+  startRetentionTimers,
+  loadCalendar,
+  saveCalendar,
+  closeCalendarEventFor,
+  closeOpenCalendarEvents,
+  trackCalendarEvent,
+  CalendarFile
+} from '../../lib/core.js'
 import Logger from '../../lib/logger.class.js'
 
-const FolderMain = resolve(process.env.USERPROFILE, 'Documents', 'live-rec')
+const FolderMain = process.env.LIVE_REC_HOME || resolve(process.env.USERPROFILE, 'Documents', 'live-rec')
 
 // Release the socket when a response body is not going to be read,
 // otherwise the connection stays open and leaks.
@@ -43,7 +57,12 @@ async function drainBody(res) {
 }
 const UserExtensionsDir = join(FolderMain, 'extensions')
 const tool = new WarpClass()
-let camsodaProxy = null
+WarpClass.setWindowProvider(() => BrowserWindow.getAllWindows()[0] || null)
+
+// Frontend: Electron GUI. The Web Dashboard (optional, from Settings)
+// shares the same backend core (lib/core.js).
+
+// (modelStatus / trackModelStatus / camsodaProxiedMasterUrl live in lib/core.js)
 
 WarpClass.setErrorCallback((err) => {
   if (mainWindow) mainWindow.webContents.send('rec:error', err)
@@ -52,7 +71,10 @@ WarpClass.setErrorCallback((err) => {
 const autoUpdater = electronUpdater.autoUpdater
 const url = require('node:url')
 
-// Auto-discover and load site extensions
+const LogFile = join(FolderMain, 'log.txt')
+
+// Bundled extensions directory (used by the extension update handlers;
+// loading itself lives in lib/core.js).
 const sitesDir = join(
   dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')),
   '..',
@@ -60,41 +82,14 @@ const sitesDir = join(
   'extensions'
 )
 
-const LogFile = join(FolderMain, 'log.txt')
-
-const ListSites = {}
+const ListSites = runtime.ListSites
 
 tool.loadProxyPool()
 
 const loadExtensions = async () => {
   const config = tool.loadjson()
   const useUserExtensions = !is.dev || config.devmode
-
-  for (const key of Object.keys(ListSites)) delete ListSites[key]
-
-  const loadFromDir = async (dir, isUser = false) => {
-    if (!existsSync(dir)) return
-    const extensionFiles = readdirSync(dir).filter((f) => f.endsWith('Extension.js'))
-    for (const file of extensionFiles) {
-      try {
-        const filePath = join(dir, file)
-        const mod = await import(pathToFileURL(filePath).href + '?t=' + Date.now())
-        const instance = new mod.default(SiteExtra)
-        ListSites[instance.config.name] = instance
-        if (isUser) Logger.info(`Loaded user extension: ${instance.config.name}`)
-      } catch (err) {
-        Logger.error(`Error loading extension ${file} from ${dir}: ${err.message}`)
-      }
-    }
-  }
-
-  await loadFromDir(sitesDir)
-  if (useUserExtensions) {
-    if (!existsSync(UserExtensionsDir)) {
-      mkdirSync(UserExtensionsDir, { recursive: true })
-    }
-    await loadFromDir(UserExtensionsDir, true)
-  }
+  await coreLoadExtensions({ useUserExtensions, force: true })
 }
 
 const setupRequestRules = () => {
@@ -340,8 +335,58 @@ app.whenReady().then(async () => {
     trayWindow.focus()
   })
 
+
   let dateformat = ''
   let ffmpegparams = ''
+
+  // ---- Web dashboard (optional, settings) ----
+  // Push current recording state to the desktop UI immediately after a
+  // web-initiated start/stop (otherwise it only appears at the next poll).
+  const broadcastRecStatus = (nametag, provider) => {
+    try {
+      const rec = tool.getRecording(nametag, provider)
+      if (!rec || !mainWindow || mainWindow.isDestroyed()) return
+      mainWindow.webContents.send('rec:live:status', {
+        nametag,
+        provider,
+        status: rec.statusRec || false,
+        paused: rec.paused || false,
+        realtime: rec.realtime || false,
+        codec: rec.codec || null,
+        stats: rec.stats || null,
+        timeRec: rec.timeRec || 0,
+        outputPath: rec.outputPath || null,
+        url: rec.url || null,
+        selresolution: rec.selresolution || null,
+        provider_: provider,
+        files: rec.files || [],
+        fileSize: rec.fileSize || 0,
+        startTime: rec.startTime || null,
+        retryCount: null,
+        retryMax: null
+      })
+    } catch {}
+  }
+
+  runtime.onRecStatus = broadcastRecStatus
+  runtime.onCalendarNotify = (data) => {
+    const w = BrowserWindow.getAllWindows()[0]
+    if (w && !w.isDestroyed()) w.webContents.send('calendar:load', data)
+  }
+  runtime.onShutdownRequest = async () => {
+    Logger.info('Shutdown requested via web dashboard')
+    app.isQuitting = true
+    closeOpenCalendarEvents()
+    setTimeout(() => app.quit(), 50)
+  }
+  const applyWebDashboard = () => coreApplyWebDashboard()
+  applyWebDashboard()
+  ipcMain.on('web:reload', () => applyWebDashboard())
+  ipcMain.on('open:external', (_event, url) => {
+    if (url && typeof url === 'string') shell.openExternal(url).catch(() => {})
+  })
+
+  startRetentionTimers()
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
@@ -380,6 +425,8 @@ app.whenReady().then(async () => {
           force_type: instance.config.force_type
         })
       }
+
+      trackModelStatus(args.provider, args.name, url.status, { thumb: url.thumb, resolutions: statusResolutions(url) })
 
       if (url.status == 'online' || url.status == 'offline' || url.status == 'private') {
         await tool.recInit({ nametag: args.name, provider: args.provider, dateformat })
@@ -434,6 +481,7 @@ app.whenReady().then(async () => {
       }
 
       Logger.info(`Recovery URL: instance - ${info.status}/${url.status}/${url.nametag}`)
+      trackModelStatus(args.provider, args.name, url.status, { thumb: url.thumb, resolutions: statusResolutions(url) })
 
       if (url.status == 'online' || url.status == 'offline' || url.status == 'private') {
         const existingRec = tool.getRecording(args.name, args.provider)
@@ -442,6 +490,13 @@ app.whenReady().then(async () => {
           if (args.provider === 'stripchat' && instance.getStreamUrlForRec) {
             const proxyRes = await instance.getStreamUrlForRec(args.name, null)
             if (proxyRes?.url) streamUrl = proxyRes.url
+          }
+          if (args.provider === 'bongacams' && instance.getStreamUrlForRec) {
+            const proxyRes = await instance.getStreamUrlForRec(args.name, existingRec.selresolution)
+            if (proxyRes?.url) streamUrl = proxyRes.url
+          }
+          if (args.provider === 'camsoda' && streamUrl) {
+            streamUrl = await camsodaProxiedMasterUrl(streamUrl, existingRec.selresolution)
           }
           if (streamUrl) {
             Logger.info(`Recovery: starting recording for ${args.name} with fresh URL`)
@@ -486,6 +541,7 @@ app.whenReady().then(async () => {
 
   ipcMain.on('rec:live:remove', async (event, args) => {
     Logger.remove(`Remove Model ${args.nametag}`)
+    runtime.modelStatus.delete(`${args.provider}:${args.nametag}`)
     tool.removeRec(args.nametag, args.provider)
     closeCalendarEventFor(args.nametag, args.provider, Date.now())
   })
@@ -514,6 +570,7 @@ app.whenReady().then(async () => {
       const instance = ListSites[args.provider]
       const referer = instance && instance.config.domain ? `https://${instance.config.domain}/` : ''
       const statusData = await ListSites[args.provider].update(args.nametag)
+      trackModelStatus(args.provider, args.nametag, statusData.status, { thumb: statusData.thumb })
 
       const rec = await tool.rec(
         args.nametag,
@@ -584,6 +641,9 @@ app.whenReady().then(async () => {
         } else if (args.provider === 'stripchat' && instance.getStreamUrl) {
           const freshUrl = await instance.getStreamUrl(args.nametag, args.selresolution)
           if (freshUrl) url = freshUrl
+        } else if (args.provider === 'bongacams' && instance.getStreamUrlForRec) {
+          const result = await instance.getStreamUrlForRec(args.nametag, args.selresolution)
+          if (result?.url) url = result.url
           } else {
             if (!url) {
               const fresh = await instance.extract(args.nametag)
@@ -592,9 +652,7 @@ app.whenReady().then(async () => {
           }
         }
         if (args.provider === 'camsoda' && url) {
-          if (!camsodaProxy) camsodaProxy = new CamsodaProxy()
-          await camsodaProxy.start()
-          url = camsodaProxy.proxyUrl(url)
+          url = await camsodaProxiedMasterUrl(url, args.selresolution)
           Logger.info('camsoda proxied url', url)
         }
         // Get referer and cookies from site config
@@ -663,79 +721,6 @@ app.whenReady().then(async () => {
     event.reply('rec:auto')
   })
 
-  // Calendar persistence
-  const CalendarFile = join(FolderMain, 'calendar.json')
-
-  function loadCalendar() {
-    try {
-      if (existsSync(CalendarFile)) {
-        return JSON.parse(readFileSync(CalendarFile, 'utf-8'))
-      }
-    } catch (err) {
-      Logger.error('Failed to load calendar.json:', err.message)
-    }
-    return { onlineEvents: [] }
-  }
-
-  function saveCalendar(data) {
-    try {
-      if (!existsSync(FolderMain)) mkdirSync(FolderMain, { recursive: true })
-      data.updatedAt = Date.now()
-      writeFileSync(CalendarFile, JSON.stringify(data, null, 2))
-    } catch (err) {
-      Logger.error('Failed to save calendar.json:', err.message)
-    }
-  }
-
-  // Best known moment the app was still running for an event: the per-event
-  // heartbeat when available, otherwise the fallback (file mtime / now).
-  function calendarClosePoint(ev, fallback) {
-    const point = Number.isFinite(ev.lastSeen) ? ev.lastSeen : fallback
-    return Math.max(ev.onlineAt || point, Math.min(Date.now(), point))
-  }
-
-  function notifyCalendar(data) {
-    const mainWin = BrowserWindow.getAllWindows()[0]
-    if (mainWin && !mainWin.isDestroyed()) {
-      mainWin.webContents.send('calendar:load', data)
-    }
-  }
-
-  // Close the open event for one model (used when it is removed from the list).
-  function closeCalendarEventFor(nametag, provider, timestamp = Date.now()) {
-    try {
-      const data = loadCalendar()
-      const openEvent = (data.onlineEvents || []).find(
-        e => e.nametag === nametag && e.provider === provider && !e.offlineAt
-      )
-      if (!openEvent) return
-      openEvent.offlineAt = calendarClosePoint(openEvent, timestamp)
-      saveCalendar(data)
-      notifyCalendar(data)
-    } catch (err) {
-      Logger.error(`Failed to close calendar event for ${nametag}:`, err.message)
-    }
-  }
-
-  // Close every event left open by a previous session. `timestamp` is the last
-  // moment the app was known to be alive, never "now" if the app was closed
-  // for a long time; otherwise a single event would span weeks and the
-  // calendar would show the model online on every day in between.
-  function closeOpenCalendarEvents(timestamp = Date.now()) {
-    try {
-      const data = loadCalendar()
-      const openEvents = (data.onlineEvents || []).filter(e => !e.offlineAt)
-      if (openEvents.length === 0) return
-      for (const ev of openEvents) {
-        ev.offlineAt = calendarClosePoint(ev, timestamp)
-      }
-      saveCalendar(data)
-      notifyCalendar(data)
-      Logger.info(`Closed ${openEvents.length} open calendar event(s)`)
-    } catch (err) {
-      Logger.error('Failed to close open calendar events:', err.message)
-    }
-  }
 
   const calendarMtime = existsSync(CalendarFile) ? statSync(CalendarFile).mtimeMs : 0
   const startupCal = loadCalendar()
@@ -752,50 +737,13 @@ app.whenReady().then(async () => {
 
   ipcMain.on('calendar:clear', () => {
     saveCalendar({ onlineEvents: [] })
-    notifyCalendar({ onlineEvents: [] })
+    runtime.onCalendarNotify?.({ onlineEvents: [] })
     Logger.info('Calendar cleared')
   })
 
+
   ipcMain.on('calendar:track', (event, args) => {
-    const data = loadCalendar()
-    const { nametag, provider, status, timestamp } = args
-
-    if (status === 'online') {
-      const openEvent = data.onlineEvents.find(
-        e => e.nametag === nametag && e.provider === provider && !e.offlineAt
-      )
-      if (openEvent) {
-        // Heartbeat: proves the model was still online at this moment, so a
-        // later stale close can't stretch the event across days/weeks.
-        openEvent.lastSeen = timestamp
-      } else {
-        data.onlineEvents.push({
-          nametag,
-          provider,
-          onlineAt: timestamp,
-          offlineAt: null,
-          lastSeen: timestamp
-        })
-      }
-    } else if (status === 'offline' || status === 'private') {
-      const openEvent = data.onlineEvents.find(
-        e => e.nametag === nametag && e.provider === provider && !e.offlineAt
-      )
-      if (openEvent) {
-        openEvent.lastSeen = timestamp
-        openEvent.offlineAt = Math.max(openEvent.onlineAt || timestamp, timestamp)
-      }
-    }
-
-    if (data.onlineEvents.length > 5000) {
-      data.onlineEvents = data.onlineEvents.slice(-5000)
-    }
-
-    saveCalendar(data)
-    const mainWin = BrowserWindow.getAllWindows()[0]
-    if (mainWin && !mainWin.isDestroyed()) {
-      mainWin.webContents.send('calendar:load', data)
-    }
+    trackCalendarEvent(args.nametag, args.provider, args.status, args.timestamp)
   })
 
   ipcMain.on('log:open', () => {
@@ -967,12 +915,22 @@ app.whenReady().then(async () => {
   ipcMain.on('Config:export', (event) => {
     try {
       const config = tool.loadjson()
+      const calPath = join(FolderMain, 'calendar.json')
+      let calendar = null
+      try { if (existsSync(calPath)) calendar = JSON.parse(readFileSync(calPath, 'utf8')) } catch {}
+      const bundle = {
+        app: 'live-rec',
+        format: 1,
+        exportedAt: new Date().toISOString(),
+        config,
+        calendar
+      }
       const dest = dialog.showSaveDialogSync({
-        title: 'Export Config',
-        defaultPath: resolve('live-rec-config.json'),
+        title: 'Export Backup',
+        defaultPath: resolve('live-rec-backup.json'),
         filters: [{ name: 'JSON', extensions: ['json'] }]
       })
-      if (dest) writeFileSync(dest, JSON.stringify(config, null, 2))
+      if (dest) writeFileSync(dest, JSON.stringify(bundle, null, 2))
     } catch (e) {
       console.error(e)
     }
@@ -981,17 +939,47 @@ app.whenReady().then(async () => {
   ipcMain.on('Config:import', (event) => {
     try {
       const src = dialog.showOpenDialogSync({
-        title: 'Import Config',
+        title: 'Import Backup',
         properties: ['openFile'],
         filters: [{ name: 'JSON', extensions: ['json'] }]
       })
       if (src && src.length) {
-        const config = JSON.parse(readFileSync(src[0], 'utf8'))
+        const parsed = JSON.parse(readFileSync(src[0], 'utf8'))
+        const isBundle = parsed && parsed.app === 'live-rec' && parsed.config
+        const config = isBundle ? parsed.config : parsed
         writeFileSync(join(FolderMain, 'config.json'), JSON.stringify(config, null, 2))
+        if (isBundle && parsed.calendar) {
+          writeFileSync(join(FolderMain, 'calendar.json'), JSON.stringify(parsed.calendar, null, 2))
+        }
+        dateformat = config.dateformat || ''
+        ffmpegparams = config.ffmpegparams || ''
+        applyWebDashboard()
         event.reply('Load:config', config)
       }
     } catch (e) {
       console.error(e)
+    }
+  })
+
+  ipcMain.handle('jellyfin:test', async (_event, args) => {
+    const cfg = tool.loadjson()
+    const base = String(args?.url || cfg.jellyfinurl || '').replace(/\/+$/, '')
+    const key = args?.apiKey || cfg.jellyfinapikey || ''
+    if (!base) return { ok: false, error: 'Missing Jellyfin URL' }
+    try {
+      const res = await fetch(`${base}/System/Info/Public`, { signal: AbortSignal.timeout(10000) })
+      if (!res.ok) return { ok: false, error: `HTTP ${res.status}` }
+      const info = await res.json().catch(() => ({}))
+      if (key) {
+        const auth = await fetch(`${base}/System/Info`, {
+          headers: { 'X-Emby-Token': key, 'X-MediaBrowser-Token': key },
+          signal: AbortSignal.timeout(10000)
+        })
+        if (!auth.ok) return { ok: false, error: `Auth check failed (HTTP ${auth.status}) — check API key` }
+      }
+      return { ok: true, version: info.Version || '', serverName: info.ServerName || '' }
+    } catch (err) {
+      return { ok: false, error: err.message }
     }
   })
 

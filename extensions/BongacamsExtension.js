@@ -12,7 +12,7 @@ export default class BongacamsExtension {
         'https://*.bongacams.net/*',
         'https://*.bcvcdn.com/*'
       ],
-      version: '1.0.1'
+      version: '1.0.2'
     }
     this.extension = new ExtensionExtra(this.config)
     this.status_types = this.extension.status_types
@@ -77,6 +77,38 @@ export default class BongacamsExtension {
     }
 
     return this.extension.createResponse({ nametag, status, url, resolutions, thumb })
+  }
+
+  // Record through a local proxy that fuses playlist snapshots into a
+  // rolling window (upstream keeps only ~3 segments) and prefetches
+  // segments, so ffmpeg never skips expired segments at startup.
+  async getStreamUrlForRec(nametag, selresolution = null) {
+    try {
+      const BCVProxy = this.extension.getBCVProxy()
+      if (BCVProxy.getProxy(nametag)) BCVProxy.stopProxy(nametag)
+
+      const info = await this.getInfo(nametag)
+      if (info.status !== this.status_types.ONLINE) return null
+      const ex = await this.extract(nametag, info)
+
+      const picked = selresolution
+        ? (ex.resolutions || []).find(r => r.resolution?.height === parseInt(selresolution, 10))
+        : null
+      const url = picked?.url || ex.resolutions?.[0]?.url || ex.url
+      if (!url) return null
+
+      const proxy = new BCVProxy(nametag, url)
+      await proxy.start()
+      return { url: proxy.url }
+    } catch (err) {
+      console.error(`BCVProxy start failed for ${nametag}:`, err.message)
+      return null
+    }
+  }
+
+  async getStreamUrl(nametag, selresolution) {
+    const result = await this.getStreamUrlForRec(nametag, selresolution)
+    return result ? result.url : null
   }
 
   async update(nametag) {

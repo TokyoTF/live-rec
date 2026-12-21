@@ -26,6 +26,7 @@ import {
   readFileSync,
   readdirSync,
   statSync,
+  unlinkSync
 } from 'node:fs'
 import { pathToFileURL } from 'url'
 import SiteExtra from '../../lib/SiteExtra.js'
@@ -46,14 +47,17 @@ import {
 } from '../../lib/core.js'
 import Logger from '../../lib/logger.class.js'
 
-const FolderMain = process.env.LIVE_REC_HOME || resolve(process.env.USERPROFILE, 'Documents', 'live-rec')
+const FolderMain =
+  process.env.LIVE_REC_HOME || resolve(process.env.USERPROFILE, 'Documents', 'live-rec')
 
 // Release the socket when a response body is not going to be read,
 // otherwise the connection stays open and leaks.
 async function drainBody(res) {
   try {
     if (res?.body && !res.body.locked) await res.body.cancel()
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 const UserExtensionsDir = join(FolderMain, 'extensions')
 const tool = new WarpClass()
@@ -187,7 +191,7 @@ function createWindow() {
   })
 
   protocol.handle('liverec', (request) => {
-    if(request.url.includes('.jpg')) {
+    if (request.url.includes('.jpg')) {
       const filePath = request.url.slice('liverec://'.length).split('/')[6]
       return net.fetch(url.pathToFileURL(join(FolderMain, 'temp', filePath)).toString())
     } else {
@@ -335,7 +339,6 @@ app.whenReady().then(async () => {
     trayWindow.focus()
   })
 
-
   let dateformat = ''
   let ffmpegparams = ''
 
@@ -406,7 +409,7 @@ app.whenReady().then(async () => {
         info = await instance.getInfo(args.name)
       } catch (infoErr) {
         Logger.warn(`rec:add getInfo failed for ${args.name}, retrying in 2s:`, infoErr.message)
-        await new Promise(r => setTimeout(r, 2000))
+        await new Promise((r) => setTimeout(r, 2000))
         info = await instance.getInfo(args.name)
       }
 
@@ -426,7 +429,10 @@ app.whenReady().then(async () => {
         })
       }
 
-      trackModelStatus(args.provider, args.name, url.status, { thumb: url.thumb, resolutions: statusResolutions(url) })
+      trackModelStatus(args.provider, args.name, url.status, {
+        thumb: url.thumb,
+        resolutions: statusResolutions(url)
+      })
 
       if (url.status == 'online' || url.status == 'offline' || url.status == 'private') {
         await tool.recInit({ nametag: args.name, provider: args.provider, dateformat })
@@ -449,7 +455,15 @@ app.whenReady().then(async () => {
     } catch (err) {
       Logger.error(`rec:add error (${args.name}):`, err.message)
       event.reply('rec:add', {
-        data: { nametag: args.name, status: 'offline', url: '', resolutions: [], thumb: '', statusRec: false, timeRec: 0 },
+        data: {
+          nametag: args.name,
+          status: 'offline',
+          url: '',
+          resolutions: [],
+          thumb: '',
+          statusRec: false,
+          timeRec: 0
+        },
         provider: args.provider
       })
     }
@@ -481,7 +495,10 @@ app.whenReady().then(async () => {
       }
 
       Logger.info(`Recovery URL: instance - ${info.status}/${url.status}/${url.nametag}`)
-      trackModelStatus(args.provider, args.name, url.status, { thumb: url.thumb, resolutions: statusResolutions(url) })
+      trackModelStatus(args.provider, args.name, url.status, {
+        thumb: url.thumb,
+        resolutions: statusResolutions(url)
+      })
 
       if (url.status == 'online' || url.status == 'offline' || url.status == 'private') {
         const existingRec = tool.getRecording(args.name, args.provider)
@@ -500,7 +517,20 @@ app.whenReady().then(async () => {
           }
           if (streamUrl) {
             Logger.info(`Recovery: starting recording for ${args.name} with fresh URL`)
-            await tool.rec(args.name, 'startRec', streamUrl, 'online', args.provider, dateformat, null, null, ffmpegparams, referer, true, '')
+            await tool.rec(
+              args.name,
+              'startRec',
+              streamUrl,
+              'online',
+              args.provider,
+              dateformat,
+              null,
+              null,
+              ffmpegparams,
+              referer,
+              true,
+              ''
+            )
           }
           const recStatus = tool.getRecording(args.name, args.provider)
           url.statusRec = recStatus?.statusRec || false
@@ -533,7 +563,15 @@ app.whenReady().then(async () => {
     } catch (err) {
       Logger.error(`rec:recovery error (${args.name}):`, err.message)
       event.reply('rec:recovery', {
-        data: { nametag: args.name, status: 'offline', url: '', resolutions: [], thumb: '', statusRec: false, timeRec: 0 },
+        data: {
+          nametag: args.name,
+          status: 'offline',
+          url: '',
+          resolutions: [],
+          thumb: '',
+          statusRec: false,
+          timeRec: 0
+        },
         provider: args.provider
       })
     }
@@ -630,20 +668,24 @@ app.whenReady().then(async () => {
       if (args.type === 'startRec') {
         const instance = ListSites[args.provider]
         if (instance && instance.config.get_url_new) {
-      if (args.provider === 'chaturbate' && instance.getStreamUrlForRec) {
-          const proxy = tool.assignProxyToStream(args.nametag, args.provider)
-          const result = await instance.getStreamUrlForRec(args.nametag, proxy, args.selresolution)
-          if (result.url) url = result.url
-        } else if (args.provider === 'chaturbate' && instance.getStreamUrl) {
-          const proxy = tool.assignProxyToStream(args.nametag, args.provider)
-          const freshUrl = await instance.getStreamUrl(args.nametag, proxy, args.selresolution)
-          if (freshUrl) url = freshUrl
-        } else if (args.provider === 'stripchat' && instance.getStreamUrl) {
-          const freshUrl = await instance.getStreamUrl(args.nametag, args.selresolution)
-          if (freshUrl) url = freshUrl
-        } else if (args.provider === 'bongacams' && instance.getStreamUrlForRec) {
-          const result = await instance.getStreamUrlForRec(args.nametag, args.selresolution)
-          if (result?.url) url = result.url
+          if (args.provider === 'chaturbate' && instance.getStreamUrlForRec) {
+            const proxy = tool.assignProxyToStream(args.nametag, args.provider)
+            const result = await instance.getStreamUrlForRec(
+              args.nametag,
+              proxy,
+              args.selresolution
+            )
+            if (result.url) url = result.url
+          } else if (args.provider === 'chaturbate' && instance.getStreamUrl) {
+            const proxy = tool.assignProxyToStream(args.nametag, args.provider)
+            const freshUrl = await instance.getStreamUrl(args.nametag, proxy, args.selresolution)
+            if (freshUrl) url = freshUrl
+          } else if (args.provider === 'stripchat' && instance.getStreamUrl) {
+            const freshUrl = await instance.getStreamUrl(args.nametag, args.selresolution)
+            if (freshUrl) url = freshUrl
+          } else if (args.provider === 'bongacams' && instance.getStreamUrlForRec) {
+            const result = await instance.getStreamUrlForRec(args.nametag, args.selresolution)
+            if (result?.url) url = result.url
           } else {
             if (!url) {
               const fresh = await instance.extract(args.nametag)
@@ -663,9 +705,8 @@ app.whenReady().then(async () => {
       Logger.info('url', url)
       Logger.info('url2', args.url)
 
-      const fileSizeBeforeStop = (args.type === 'stopRec')
-        ? (tool.getRecording(args.nametag, args.provider)?.fileSize || 0)
-        : 0
+      const fileSizeBeforeStop =
+        args.type === 'stopRec' ? tool.getRecording(args.nametag, args.provider)?.fileSize || 0 : 0
 
       const rec = await tool.rec(
         args.nametag,
@@ -681,9 +722,12 @@ app.whenReady().then(async () => {
         true,
         args.cookies
       )
-      const recFileSize = (args.type === 'stopRec')
-        ? fileSizeBeforeStop
-        : (rec ? tool.getRecording(args.nametag, args.provider)?.fileSize || 0 : 0)
+      const recFileSize =
+        args.type === 'stopRec'
+          ? fileSizeBeforeStop
+          : rec
+            ? tool.getRecording(args.nametag, args.provider)?.fileSize || 0
+            : 0
       event.reply('rec:live:status', {
         nametag: args.nametag,
         provider: args.provider,
@@ -721,10 +765,9 @@ app.whenReady().then(async () => {
     event.reply('rec:auto')
   })
 
-
   const calendarMtime = existsSync(CalendarFile) ? statSync(CalendarFile).mtimeMs : 0
   const startupCal = loadCalendar()
-  const startupOpenEvents = (startupCal.onlineEvents || []).filter(e => !e.offlineAt)
+  const startupOpenEvents = (startupCal.onlineEvents || []).filter((e) => !e.offlineAt)
   if (startupOpenEvents.length > 0) {
     // Use the last write time as the best estimate of when the app stopped,
     // falling back to now when the file has no usable timestamp.
@@ -740,7 +783,6 @@ app.whenReady().then(async () => {
     runtime.onCalendarNotify?.({ onlineEvents: [] })
     Logger.info('Calendar cleared')
   })
-
 
   ipcMain.on('calendar:track', (event, args) => {
     trackCalendarEvent(args.nametag, args.provider, args.status, args.timestamp)
@@ -795,7 +837,11 @@ app.whenReady().then(async () => {
       event.reply('Modify:config', config)
     } else {
       tool.modifyjson({ raw: { name: args.name, value: args.value } })
-      if (args.name === 'reclist' || args.name === 'reclistremove' || args.name === 'reclistupdate') {
+      if (
+        args.name === 'reclist' ||
+        args.name === 'reclistremove' ||
+        args.name === 'reclistupdate'
+      ) {
         const config = tool.loadjson()
         event.reply('Modify:config', config)
       }
@@ -887,7 +933,10 @@ app.whenReady().then(async () => {
     if (!url) return null
     try {
       const response = await fetch(url)
-      if (!response.ok) { await drainBody(response); return null }
+      if (!response.ok) {
+        await drainBody(response)
+        return null
+      }
       const buffer = await response.arrayBuffer()
       const filepath = join(FolderMain, 'temp', `${filename}.jpg`)
       writeFileSync(filepath, Buffer.from(buffer))
@@ -917,7 +966,9 @@ app.whenReady().then(async () => {
       const config = tool.loadjson()
       const calPath = join(FolderMain, 'calendar.json')
       let calendar = null
-      try { if (existsSync(calPath)) calendar = JSON.parse(readFileSync(calPath, 'utf8')) } catch {}
+      try {
+        if (existsSync(calPath)) calendar = JSON.parse(readFileSync(calPath, 'utf8'))
+      } catch {}
       const bundle = {
         app: 'live-rec',
         format: 1,
@@ -975,7 +1026,8 @@ app.whenReady().then(async () => {
           headers: { 'X-Emby-Token': key, 'X-MediaBrowser-Token': key },
           signal: AbortSignal.timeout(10000)
         })
-        if (!auth.ok) return { ok: false, error: `Auth check failed (HTTP ${auth.status}) — check API key` }
+        if (!auth.ok)
+          return { ok: false, error: `Auth check failed (HTTP ${auth.status}) — check API key` }
       }
       return { ok: true, version: info.Version || '', serverName: info.ServerName || '' }
     } catch (err) {
@@ -1073,7 +1125,10 @@ app.whenReady().then(async () => {
           const className = name.charAt(0).toUpperCase() + name.slice(1)
           const url = `https://raw.githubusercontent.com/TokyoTF/live-rec/refs/heads/${branch}/extensions/${className}Extension.js`
           const response = await fetch(url)
-          if (!response.ok) { await drainBody(response); continue }
+          if (!response.ok) {
+            await drainBody(response)
+            continue
+          }
 
           const remoteCode = await response.text()
           const versionMatch = remoteCode.match(/version:\s*'([^']+)'/)
@@ -1101,7 +1156,10 @@ app.whenReady().then(async () => {
       const className = args.name.charAt(0).toUpperCase() + args.name.slice(1)
       const url = `https://raw.githubusercontent.com/TokyoTF/live-rec/refs/heads/${branch}/extensions/${className}Extension.js`
       const response = await fetch(url)
-      if (!response.ok) { await drainBody(response); throw new Error('Failed to download extension') }
+      if (!response.ok) {
+        await drainBody(response)
+        throw new Error('Failed to download extension')
+      }
 
       const code = await response.text()
 
@@ -1159,7 +1217,10 @@ app.whenReady().then(async () => {
       const branch = config.extbranch || 'main'
       const url = `https://api.github.com/repos/TokyoTF/live-rec/contents/extensions?ref=${branch}`
       const response = await fetch(url)
-      if (!response.ok) { await drainBody(response); throw new Error('Failed to fetch extensions from GitHub') }
+      if (!response.ok) {
+        await drainBody(response)
+        throw new Error('Failed to fetch extensions from GitHub')
+      }
 
       const files = await response.json()
       const extFiles = files

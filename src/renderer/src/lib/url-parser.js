@@ -21,7 +21,6 @@ export function parseStreamInput(input) {
     // the provider config doesn't list, e.g. bongacams.net)
     const domainMap = { ...getDOMAIN_TO_PROVIDER(), 'bongacams.net': 'bongacams' }
     for (const [domain, provider] of Object.entries(domainMap)) {
-
       if (hostname === domain || hostname.endsWith(`.${domain}`)) {
         // Extract nametag from path. Profile URLs may be prefixed with a
         // locale segment (e.g. camsoda.com/es/<name>, stripchat.com/es/<name>)
@@ -30,13 +29,29 @@ export function parseStreamInput(input) {
         // (even if it looks like a locale code).
         const LOCALE_RE = /^[a-z]{2,3}(-[a-z]{2,4})?$/i
         const KEYWORDS = new Set([
-          'model', 'models', 'user', 'users', 'member', 'members',
-          'profile', 'channel', 'live', 'cam', 'performer', 'broadcast'
+          'model',
+          'models',
+          'user',
+          'users',
+          'member',
+          'members',
+          'profile',
+          'channel',
+          'live',
+          'cam',
+          'performer',
+          'broadcast'
         ])
         let segs = url.pathname
           .split('/')
           .filter(Boolean)
-          .map((s) => { try { return decodeURIComponent(s) } catch { return s } })
+          .map((s) => {
+            try {
+              return decodeURIComponent(s)
+            } catch {
+              return s
+            }
+          })
 
         while (segs.length > 1 && LOCALE_RE.test(segs[0])) segs.shift()
 

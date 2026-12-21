@@ -1,13 +1,20 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "strict": false,
+    "noImplicitThis": false,
+    "maxNodeModuleJsDepth": 0,
     "paths": {
-      "@/*": ["src/renderer/src/*"],
-      "@lib/*": ["src/renderer/src/lib/*"],
-      "@components/*": ["src/renderer/src/components/*"],
-      "@assets/*": ["src/renderer/src/assets"],
-      "@pages/*":["src/renderer/src/pages/*"]
+      "@/*": ["./src/renderer/src/*"],
+      "@lib/*": ["./src/renderer/src/lib/*"],
+      "@components/*": ["./src/renderer/src/components/*"],
+      "@assets/*": ["./src/renderer/src/assets"],
+      "@pages/*": ["./src/renderer/src/pages/*"]
     }
   },
-  "include": ["src/renderer/src/**/*"]
+  "include": ["src/renderer/src/**/*"],
+  "exclude": ["node_modules", "out", "dist"]
 }

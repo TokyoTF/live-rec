@@ -8,12 +8,14 @@
   import Toast from '@components/Toast.svelte'
   import {
     init,
-    getOnlineCount, getRecordingCount, getTotalCount,
+    getOnlineCount,
+    getRecordingCount,
+    getTotalCount,
     playerHidden
   } from '@lib/store.js'
   import { on, send } from '@lib/ipc.js'
 
-  let isTray = false
+  let isTray = $state(false)
   let unsubStats
 
   onMount(() => {

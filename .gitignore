@@ -5,7 +5,6 @@ out
 *.log*
 .vscode
 electron.vite.config.mjs.*
-bun.lock
 .env
 dev-app-update.yml
 app-update.yml

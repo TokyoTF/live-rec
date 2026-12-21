@@ -1,10 +1,7 @@
 <script>
   import { PlusIcon, LinkIcon, XIcon, UploadIcon } from 'lucide-svelte'
   import { parseStreamInput } from '@lib/url-parser.js'
-  import {
-    PROVIDERS, PROVIDER_COLORS,
-    addRecording, notify
-  } from '@lib/store.js'
+  import { PROVIDERS, PROVIDER_COLORS, addRecording, notify } from '@lib/store.js'
   import { send, on } from '@lib/ipc.js'
   import { onMount, onDestroy } from 'svelte'
   import { tooltip } from '@lib/tooltip.js'
@@ -14,10 +11,10 @@
   onMount(() => {
     unsub = on('Models:imported', (_e, lines) => {
       let addCount = 0
-      lines.forEach(line => {
+      lines.forEach((line) => {
         const p = parseStreamInput(line)
         if (p.nametag && p.provider) {
-          if(addRecording(p.provider, p.nametag, groupName)) addCount++
+          if (addRecording(p.provider, p.nametag, groupName)) addCount++
         }
       })
       close()
@@ -34,7 +31,9 @@
   let manualProvider = $state('chaturbate')
   let groupName = $state('')
   let enableGroup = $state(false)
-  let parsed = $derived(input ? parseStreamInput(input) : { provider: null, nametag: '', isUrl: false })
+  let parsed = $derived(
+    input ? parseStreamInput(input) : { provider: null, nametag: '', isUrl: false }
+  )
   let error = $state('')
 
   function handleSubmit() {
@@ -80,10 +79,9 @@
 <!-- Trigger Button -->
 <button
   class="p-2 rounded-full bg-surface-700 hover:bg-surface-700/50 border border-gray-500/50 text-[#e3e3e3] transition-all cursor-pointer"
-  onclick={() => isOpen = true}
-  use:tooltip={"Add Live"}
+  onclick={() => (isOpen = true)}
+  {@attach tooltip('Add Live')}
 >
-
   <PlusIcon size={16} />
 </button>
 
@@ -91,7 +89,10 @@
 {#if isOpen}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="fixed inset-0 z-999 flex items-center justify-center bg-black/60 backdrop-blur-sm" onclick={close}>
+  <div
+    class="fixed inset-0 z-999 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+    onclick={close}
+  >
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
@@ -105,7 +106,7 @@
           <button
             class="p-2 rounded-lg hover:bg-surface-600 text-white/50 hover:text-white transition-all cursor-pointer"
             onclick={triggerBulkImport}
-            use:tooltip={"Bulk Import from .txt"}
+            {@attach tooltip('Bulk Import from .txt')}
           >
             <UploadIcon size={18} />
           </button>
@@ -121,7 +122,11 @@
       <!-- Input -->
       <div class="space-y-4">
         <div>
-          <label for="url-input" class="text-[11px] text-white/40 uppercase tracking-wider mb-1 block">URL or Nametag</label>
+          <label
+            for="url-input"
+            class="text-[11px] text-white/40 uppercase tracking-wider mb-1 block"
+            >URL or Nametag</label
+          >
           <div class="relative">
             <LinkIcon size={14} class="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
             <input
@@ -137,7 +142,7 @@
 
         <label class="flex items-center justify-between">
           <span class="text-[11px] text-white/40 uppercase tracking-wider">Group Name</span>
-          <div class="switch" >
+          <div class="switch">
             <input
               type="checkbox"
               checked={enableGroup}
@@ -159,15 +164,24 @@
 
         <!-- Auto-detected or manual provider -->
         {#if parsed.isUrl && parsed.provider}
-          <div class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-online/10 border border-online/20">
+          <div
+            class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-online/10 border border-online/20"
+          >
             <span class="w-2 h-2 rounded-full bg-online"></span>
             <span class="text-xs text-online">
-              Detected: <strong style="color: {$PROVIDER_COLORS[parsed.provider]}">{parsed.provider}</strong> / <strong>{parsed.nametag}</strong>
+              Detected: <strong style="color: {$PROVIDER_COLORS[parsed.provider]}"
+                >{parsed.provider}</strong
+              >
+              / <strong>{parsed.nametag}</strong>
             </span>
           </div>
         {:else if input && !parsed.isUrl}
           <div>
-            <label for="provider-select" class="text-[11px] text-white/40 uppercase tracking-wider mb-1 block">Select Provider</label>
+            <label
+              for="provider-select"
+              class="text-[11px] text-white/40 uppercase tracking-wider mb-1 block"
+              >Select Provider</label
+            >
             <select
               id="provider-select"
               bind:value={manualProvider}

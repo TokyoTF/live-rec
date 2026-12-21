@@ -9,11 +9,11 @@
   let pollTimer
 
   function showApp() {
-     send('tray:show-app')
+    send('tray:show-app')
   }
 
   function quitApp() {
-   send('tray:quit-app')
+    send('tray:quit-app')
   }
 
   function requestStats() {

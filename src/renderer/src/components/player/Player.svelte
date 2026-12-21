@@ -20,7 +20,12 @@
   let playerElement = $state()
   // Data/blob URLs are self-contained and don't carry expiring tokens.
   function needsUrlRefresh(url) {
-    return typeof url === 'string' && url.length > 0 && !url.startsWith('data:') && !url.startsWith('blob:')
+    return (
+      typeof url === 'string' &&
+      url.length > 0 &&
+      !url.startsWith('data:') &&
+      !url.startsWith('blob:')
+    )
   }
 
   // Start in "refreshing" state when there is a stored URL: on mount we
@@ -46,11 +51,11 @@
     const h = playerElement.offsetHeight || 240
 
     let clampedX = Math.max(padding, Math.min(x, window.innerWidth - w - padding))
-    let clampedY = Math.max(padding+70, Math.min(y, window.innerHeight - h - padding+70))
+    let clampedY = Math.max(padding + 70, Math.min(y, window.innerHeight - h - padding + 70))
 
     const corners = [
-      { x: padding, y: padding+70 },
-      { x: window.innerWidth - w - padding, y: padding+70 },
+      { x: padding, y: padding + 70 },
+      { x: window.innerWidth - w - padding, y: padding + 70 },
       { x: padding, y: window.innerHeight - h - padding },
       { x: window.innerWidth - w - padding, y: window.innerHeight - h - padding }
     ]
@@ -76,7 +81,10 @@
   function isPlayerControl(e) {
     return e.composedPath().some((el) => {
       const name = el?.localName
-      return typeof name === 'string' && /^media-(controls|button|slider|menu|popover|tooltip|dialog)/.test(name)
+      return (
+        typeof name === 'string' &&
+        /^media-(controls|button|slider|menu|popover|tooltip|dialog)/.test(name)
+      )
     })
   }
 
@@ -107,7 +115,9 @@
       snapToCorner()
       // The click that follows this mouseup must not hide the player.
       suppressClick = true
-      setTimeout(() => { suppressClick = false }, 0)
+      setTimeout(() => {
+        suppressClick = false
+      }, 0)
     }
   }
 
@@ -129,7 +139,6 @@
     }
   }
 
-
   onMount(() => {
     window.addEventListener('resize', snapToCorner)
     document.addEventListener('fullscreenchange', onFullscreenChange)
@@ -143,7 +152,9 @@
     // (chaturbate) expire, and a hidden player remounts much later with a
     // stale URL, failing with a 403 on the manifest.
     if (refreshing) {
-      refreshCurrentStreamUrl().finally(() => { refreshing = false })
+      refreshCurrentStreamUrl().finally(() => {
+        refreshing = false
+      })
     }
   })
 
@@ -161,12 +172,11 @@
     if (media) media.volume = 0.2
   }
 
-  function setHlsSource(node, src) {
-    node.source = { src, type: 'application/vnd.apple.mpegurl' }
-    return {
-      update(newSrc) {
-        node.source = { src: newSrc, type: 'application/vnd.apple.mpegurl' }
-      }
+  // Attachment factory: re-runs automatically when mediaSrc changes,
+  // replacing the deprecated `use:` action contract.
+  function setHlsSource(src) {
+    return (node) => {
+      node.source = { src, type: 'application/vnd.apple.mpegurl' }
     }
   }
 
@@ -186,7 +196,8 @@
 
   let currentRec = $derived($recordings.find((r) => r.nametag === $currentStream.nametag))
   let adapterType = $derived(
-    ($currentStream.url && ($currentStream.url.startsWith('data:') || $currentStream.url.startsWith('blob:')))
+    $currentStream.url &&
+      ($currentStream.url.startsWith('data:') || $currentStream.url.startsWith('blob:'))
       ? 'hls'
       : currentRec?.force_type && /mpeg|m3u/i.test(currentRec.force_type)
         ? 'hls'
@@ -210,13 +221,14 @@
   <div class="relative cursor-move" onmousedown={onMouseDown}>
     {#if hasMedia}
       {#key $currentStream}
-        <live-video-player
-          content-title={$currentStream.nametag || ''}
-        >
-          <live-video-neutral-skin style="display: block; width: 100%; aspect-ratio: 16 / 9;" class="overflow-hidden bg-black/40">
+        <live-video-player content-title={$currentStream.nametag || ''}>
+          <live-video-neutral-skin
+            style="display: block; width: 100%; aspect-ratio: 16 / 9;"
+            class="overflow-hidden bg-black/40"
+          >
             {#if adapterType === 'hls'}
               <hlsjs-video
-                use:setHlsSource={mediaSrc}
+                {@attach setHlsSource(mediaSrc)}
                 stream-type="live"
                 playsinline
                 disableremoteplayback
@@ -225,6 +237,8 @@
               ></hlsjs-video>
             {:else}
               <!-- svelte-ignore a11y_media_has_caption -->
+              <!-- svelte-ignore a11y_autoplay -->
+              <!-- Autoplay is intentional: desktop Electron app, and onMediaLoadStart sets volume to 0.2. -->
               <video
                 src={mediaSrc}
                 playsinline
@@ -238,7 +252,9 @@
       {/key}
     {:else}
       <div class="w-full aspect-video bg-black/40 flex items-center justify-center select-none">
-        <span class="text-[11px] text-white/40">{refreshing ? 'Loading stream…' : 'No stream selected'}</span>
+        <span class="text-[11px] text-white/40"
+          >{refreshing ? 'Loading stream…' : 'No stream selected'}</span
+        >
       </div>
     {/if}
 

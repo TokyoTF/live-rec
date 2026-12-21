@@ -188,7 +188,7 @@
           class="p-2 transition-all cursor-pointer rounded-full {searchOpen
             ? 'bg-accent-500/30 text-accent-400'
             : 'bg-surface-600 hover:bg-surface-600/50 text-[#e3e3e3]'}"
-          use:tooltip={'Search Camera (Ctrl+F)'}
+          {@attach tooltip('Search Camera (Ctrl+F)')}
         >
           <Search size={16} />
         </button>
@@ -233,7 +233,7 @@
         class="p-2 transition-all cursor-pointer rounded-full {$orderByStatus
           ? 'bg-surface-600 hover:bg-surface-600/50 text-[#e3e3e3]'
           : 'bg-surface-600 hover:bg-surface-600/50 text-[#e3e3e3]'}"
-        use:tooltip={'Sort: ' + ($orderByStatus ? 'Online First' : 'Default Order')}
+        {@attach tooltip('Sort: ' + ($orderByStatus ? 'Online First' : 'Default Order'))}
       >
         <ArrowUpDownIcon size={16} />
       </button>
@@ -244,7 +244,7 @@
           notify('Refreshing all cameras...', 'info', 2000)
         }}
         class="p-2 text-[#e3e3e3] transition-all cursor-pointer bg-surface-600 hover:bg-surface-600/50 rounded-full"
-        use:tooltip={'Refresh All'}
+        {@attach tooltip('Refresh All')}
       >
         <RefreshCcwIcon size={16} />
       </button>
@@ -261,7 +261,7 @@
             ? 'bg-surface-400/50 text-white'
             : 'text-gray-400 hover:text-white'}"
           onclick={() => setViewMode('grid')}
-          use:tooltip={'Grid View'}
+          {@attach tooltip('Grid View')}
         >
           <LayoutGrid size={16} />
         </button>
@@ -270,7 +270,7 @@
             ? 'bg-surface-500 text-white'
             : 'text-gray-400 hover:text-white'}"
           onclick={() => setViewMode('list')}
-          use:tooltip={'List View'}
+          {@attach tooltip('List View')}
         >
           <LayoutList size={16} />
         </button>

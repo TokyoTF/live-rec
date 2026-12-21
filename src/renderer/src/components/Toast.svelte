@@ -27,7 +27,7 @@
 
 <div class="fixed z-999 left-4 bottom-6 flex flex-col gap-2 no-drag pointer-events-none">
   {#each toastsValue as toastItem (toastItem.id)}
-    {@const Icon = icons[toastItem.type] || InfoIcon}
+    {const Icon = $derived(icons[toastItem.type] || InfoIcon)}
     <div
       in:fly={{ x: 50, duration: 300 }}
       out:fade={{ duration: 200 }}

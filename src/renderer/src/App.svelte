@@ -15,7 +15,7 @@
   } from '@lib/store.js'
   import { on, send } from '@lib/ipc.js'
 
-  let isTray = false
+  let isTray = $state(false)
   let unsubStats
 
   onMount(() => {

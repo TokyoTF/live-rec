@@ -32,7 +32,9 @@
     {#if $updateAvailable}
       <button
         class="no-drag flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold transition-all cursor-pointer"
-        use:tooltip={$updateVersion ? `Update ${$updateVersion} available` : 'Update available'}
+        {@attach tooltip(
+          $updateVersion ? `Update ${$updateVersion} available` : 'Update available'
+        )}
         onclick={() => (updaterModalOpen = true)}
       >
         <DownloadIcon size={13} /> Update{$updateVersion ? ` ${$updateVersion}` : ''}
@@ -43,7 +45,7 @@
   <div class="no-drag flex items-center gap-2">
     <button
       class="p-2 bg-surface-600 hover:bg-surface-600/50 text-[#e3e3e3] transition-all cursor-pointer rounded-full"
-      use:tooltip={'Settings'}
+      {@attach tooltip('Settings')}
       onclick={toggleSettings}
     >
       <SettingsIcon size={16} />
@@ -56,7 +58,7 @@
 
     <button
       class="p-2 bg-surface-600 hover:bg-surface-600/50 text-[#e3e3e3] transition-all cursor-pointer rounded-full"
-      use:tooltip={'Reload App'}
+      {@attach tooltip('Reload App')}
       onclick={reload}
     >
       <RotateCwIcon size={16} />
@@ -64,7 +66,7 @@
 
     <button
       class="p-2 bg-surface-600 hover:bg-surface-600/50 text-[#e3e3e3] transition-all cursor-pointer rounded-full mr-2"
-      use:tooltip={'About & Updates'}
+      {@attach tooltip('About & Updates')}
       onclick={() => (updaterModalOpen = true)}
     >
       <InfoIcon size={16} />
@@ -74,7 +76,7 @@
 
     <button
       class="p-2 hover:bg-surface-600 text-white transition-all cursor-pointer rounded-full"
-      use:tooltip={'Minimize'}
+      {@attach tooltip('Minimize')}
       onclick={minimize}
     >
       <Minus size={16} />
@@ -82,7 +84,7 @@
 
     <button
       class="p-2 hover:bg-surface-600 text-white transition-all cursor-pointer rounded-full"
-      use:tooltip={'Maximize'}
+      {@attach tooltip('Maximize')}
       onclick={maximize}
     >
       <Square size={16} />
@@ -90,7 +92,7 @@
 
     <button
       class="p-2 hover:bg-[#db3f3f] text-white transition-all cursor-pointer rounded-full"
-      use:tooltip={'Close'}
+      {@attach tooltip('Close')}
       onclick={close}
     >
       <X size={16} />

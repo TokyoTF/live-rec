@@ -100,9 +100,11 @@
 <button
   class="relative p-2 bg-surface-600 hover:bg-surface-600/60 text-[#e3e3e3] transition-all cursor-pointer rounded-full"
   onclick={open}
-  use:tooltip={$updates.length > 0
-    ? `${$updates.length} extension update${$updates.length !== 1 ? 's' : ''} available`
-    : 'Extensions'}
+  {@attach tooltip(
+    $updates.length > 0
+      ? `${$updates.length} extension update${$updates.length !== 1 ? 's' : ''} available`
+      : 'Extensions'
+  )}
 >
   <PuzzleIcon size={16} />
   {#if $updates.length > 0}
@@ -139,7 +141,7 @@
             class="p-1.5 rounded-lg hover:bg-surface-600 text-white/40 hover:text-white/70 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             onclick={checkUpdates}
             disabled={checking}
-            use:tooltip={'Check for updates'}
+            {@attach tooltip('Check for updates')}
           >
             <RefreshCwIcon size={14} class={checking ? 'animate-spin' : ''} />
           </button>
@@ -158,7 +160,7 @@
           <p class="text-xs text-white/30 text-center py-4">No extensions loaded</p>
         {:else}
           {#each extensions as ext}
-            {@const upd = getUpdate(ext.name)}
+            {const upd = $derived(getUpdate(ext.name))}
             <div
               class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-surface-700/50 border border-white/5"
             >
@@ -179,7 +181,7 @@
                     <button
                       class="p-1.5 rounded-lg bg-accent-500/20 hover:bg-accent-500/30 text-accent-400 transition-all cursor-pointer"
                       onclick={() => updateExtension(ext.name)}
-                      use:tooltip={'Update to v' + upd.newVersion}
+                      {@attach tooltip('Update to v' + upd.newVersion)}
                     >
                       <DownloadIcon size={12} />
                     </button>

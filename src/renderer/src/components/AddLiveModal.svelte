@@ -80,7 +80,7 @@
 <button
   class="p-2 rounded-full bg-surface-700 hover:bg-surface-700/50 border border-gray-500/50 text-[#e3e3e3] transition-all cursor-pointer"
   onclick={() => (isOpen = true)}
-  use:tooltip={'Add Live'}
+  {@attach tooltip('Add Live')}
 >
   <PlusIcon size={16} />
 </button>
@@ -106,7 +106,7 @@
           <button
             class="p-2 rounded-lg hover:bg-surface-600 text-white/50 hover:text-white transition-all cursor-pointer"
             onclick={triggerBulkImport}
-            use:tooltip={'Bulk Import from .txt'}
+            {@attach tooltip('Bulk Import from .txt')}
           >
             <UploadIcon size={18} />
           </button>

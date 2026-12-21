@@ -172,12 +172,11 @@
     if (media) media.volume = 0.2
   }
 
-  function setHlsSource(node, src) {
-    node.source = { src, type: 'application/vnd.apple.mpegurl' }
-    return {
-      update(newSrc) {
-        node.source = { src: newSrc, type: 'application/vnd.apple.mpegurl' }
-      }
+  // Attachment factory: re-runs automatically when mediaSrc changes,
+  // replacing the deprecated `use:` action contract.
+  function setHlsSource(src) {
+    return (node) => {
+      node.source = { src, type: 'application/vnd.apple.mpegurl' }
     }
   }
 
@@ -229,7 +228,7 @@
           >
             {#if adapterType === 'hls'}
               <hlsjs-video
-                use:setHlsSource={mediaSrc}
+                {@attach setHlsSource(mediaSrc)}
                 stream-type="live"
                 playsinline
                 disableremoteplayback

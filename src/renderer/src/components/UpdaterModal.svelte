@@ -191,7 +191,7 @@
             <AlertCircleIcon size={32} class="text-red-400 mx-auto" />
             <div>
               <p class="text-sm font-bold text-red-400">Update Failed</p>
-              <p class="text-xs text-white/60 mt-1 line-clamp-2" use:tooltip={errorMsg}>
+              <p class="text-xs text-white/60 mt-1 line-clamp-2" {@attach tooltip(errorMsg)}>
                 {errorMsg}
               </p>
             </div>

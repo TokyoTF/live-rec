@@ -465,8 +465,8 @@
         <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">By Provider</h3>
         <div class="space-y-2">
           {#each providerStats as [provider, stats]}
-            {@const color = getProviderColor(provider)}
-            {@const maxCount = providerStats[0][1].count}
+            {const color = $derived(getProviderColor(provider))}
+            {const maxCount = $derived(providerStats[0][1].count)}
             <div class="flex items-center gap-3">
               <span
                 class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md w-24 text-center shrink-0"
@@ -527,19 +527,21 @@
         </div>
         <div class="space-y-1 max-h-80 overflow-y-auto">
           {#each modelStats as [nametag, stats], i}
-            {@const color = getProviderColor(stats.provider)}
-            {@const maxValue =
+            {const color = $derived(getProviderColor(stats.provider))}
+            {const maxValue = $derived(
               modelSortBy === 'count'
                 ? modelStats[0][1].count
                 : modelSortBy === 'duration'
                   ? modelStats[0][1].duration
-                  : modelStats[0][1].totalDataRecorded || 0}
-            {@const barValue =
+                  : modelStats[0][1].totalDataRecorded || 0
+            )}
+            {const barValue = $derived(
               modelSortBy === 'count'
                 ? stats.count
                 : modelSortBy === 'duration'
                   ? stats.duration
-                  : stats.totalDataRecorded || 0}
+                  : stats.totalDataRecorded || 0
+            )}
             <div
               class="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-surface-700 transition-colors"
             >
@@ -626,11 +628,12 @@
               {#if cell.day === null}
                 <div class="aspect-square"></div>
               {:else}
-                {@const isSelected = selectedDay === cell.day}
-                {@const isToday =
+                {const isSelected = $derived(selectedDay === cell.day)}
+                {const isToday = $derived(
                   cell.day === new Date().getDate() &&
-                  calMonth === new Date().getMonth() &&
-                  calYear === new Date().getFullYear()}
+                    calMonth === new Date().getMonth() &&
+                    calYear === new Date().getFullYear()
+                )}
                 <button
                   onclick={() => (selectedDay = isSelected ? null : cell.day)}
                   class="aspect-square rounded-lg p-1 flex flex-col items-center justify-start transition-all cursor-pointer relative {isSelected
@@ -646,7 +649,7 @@
                   {#if cell.models.length > 0}
                     <div class="flex flex-wrap gap-0.5 mt-0.5 justify-center">
                       {#each cell.models.slice(0, 6) as m}
-                        {@const color = getProviderColor(m.provider)}
+                        {const color = $derived(getProviderColor(m.provider))}
                         <span
                           class="w-1.5 h-1.5 rounded-full shrink-0"
                           style="background-color: {color};"
@@ -689,7 +692,7 @@
             {#if selectedDayModels().length > 0}
               <div class="space-y-2">
                 {#each selectedDayModels() as m}
-                  {@const color = getProviderColor(m.provider)}
+                  {const color = $derived(getProviderColor(m.provider))}
                   <div class="flex items-center gap-2 p-2 rounded-lg bg-surface-900">
                     <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"
                     ></span>
@@ -727,7 +730,7 @@
             {#if selectedDayModels().length > 0}
               <div class="space-y-1">
                 {#each selectedDayModels() as m}
-                  {@const color = getProviderColor(m.provider)}
+                  {const color = $derived(getProviderColor(m.provider))}
                   <div class="flex items-center gap-2 py-1">
                     <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"
                     ></span>
@@ -751,7 +754,7 @@
             {#if filteredCalModels.length > 0}
               <div class="space-y-1">
                 {#each filteredCalModels as m}
-                  {@const color = getProviderColor(m.provider)}
+                  {const color = $derived(getProviderColor(m.provider))}
                   <div class="flex items-center gap-2 py-1">
                     <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"
                     ></span>
@@ -786,8 +789,8 @@
           </div>
           <div class="space-y-0.5 max-h-[60vh] overflow-y-auto">
             {#each filteredDetailModels as m}
-              {@const color = getProviderColor(m.provider)}
-              {@const isSelected = detailModel === m.name}
+              {const color = $derived(getProviderColor(m.provider))}
+              {const isSelected = $derived(detailModel === m.name)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <div
@@ -816,7 +819,7 @@
       <!-- Detail Content -->
       <div class="flex-1 min-w-0">
         {#if detailModel && detailStats}
-          {@const color = getProviderColor(detailStats.provider)}
+          {const color = $derived(getProviderColor(detailStats.provider))}
 
           <!-- Model Header -->
           <div class="p-4 rounded-xl bg-surface-800 border border-white/5 mb-4">
@@ -884,17 +887,12 @@
                       >{dayName}</span
                     >
                     {#each Array(24) as _, h}
-                      {@const val = detailHeatmap[dayIdx][h]}
-                      {@const intensity = detailMaxHeat > 0 ? val / detailMaxHeat : 0}
-                      {@const sizeVal = detailHeatmapSizes[dayIdx][h]}
-                      {@const hourLabel =
-                        h === 0
-                          ? '12 AM'
-                          : h < 12
-                            ? h + ' AM'
-                            : h === 12
-                              ? '12 PM'
-                              : h - 12 + ' PM'}
+                      {const val = $derived(detailHeatmap[dayIdx][h])}
+                      {const intensity = $derived(detailMaxHeat > 0 ? val / detailMaxHeat : 0)}
+                      {const sizeVal = $derived(detailHeatmapSizes[dayIdx][h])}
+                      {const hourLabel = $derived(
+                        h === 0 ? '12 AM' : h < 12 ? h + ' AM' : h === 12 ? '12 PM' : h - 12 + ' PM'
+                      )}
                       <!-- svelte-ignore a11y_no_static_element_interactions -->
                       <div
                         class="w-[22px] h-4 rounded-sm transition-colors shrink-0 cursor-default"
@@ -932,7 +930,7 @@
             {#if detailHistory.length > 0}
               <div class="space-y-1 max-h-80 overflow-y-auto">
                 {#each detailHistory as rec}
-                  {@const date = new Date(rec.timestamp)}
+                  {const date = $derived(new Date(rec.timestamp))}
                   <div
                     class="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-surface-700 transition-colors"
                   >

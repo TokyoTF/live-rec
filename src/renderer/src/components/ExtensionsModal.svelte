@@ -1,5 +1,12 @@
 <script>
-  import { XIcon, PuzzleIcon, RefreshCwIcon, DownloadIcon, CheckIcon, LoaderIcon } from 'lucide-svelte'
+  import {
+    XIcon,
+    PuzzleIcon,
+    RefreshCwIcon,
+    DownloadIcon,
+    CheckIcon,
+    LoaderIcon
+  } from 'lucide-svelte'
   import { send, on } from '@lib/ipc.js'
   import { notify, extensionUpdates } from '@lib/store.js'
   import { onMount, onDestroy } from 'svelte'
@@ -17,44 +24,51 @@
   const unsubs = []
 
   onMount(() => {
-    unsubs.push(on('extensions:list', (_e, data) => {
-      extensions = data
-    }))
+    unsubs.push(
+      on('extensions:list', (_e, data) => {
+        extensions = data
+      })
+    )
 
-    unsubs.push(on('extensions:check-updates', (_e, data) => {
-      checking = false
-      if (data.updates?.length > 0) {
-        notify(`${data.updates.length} extension updates found`, 'info')
-      }
-    }))
+    unsubs.push(
+      on('extensions:check-updates', (_e, data) => {
+        checking = false
+        if (data.updates?.length > 0) {
+          notify(`${data.updates.length} extension updates found`, 'info')
+        }
+      })
+    )
 
-    unsubs.push(on('extensions:update', (_e, data) => {
-      updating = ''
-      if (data.success && data.extensions) {
-        extensions = data.extensions
-        githubExtensions = githubExtensions.filter(g => g.name !== data.name)
-        notify(`${data.name} extension updated!`, 'success')
+    unsubs.push(
+      on('extensions:update', (_e, data) => {
+        updating = ''
+        if (data.success && data.extensions) {
+          extensions = data.extensions
+          githubExtensions = githubExtensions.filter((g) => g.name !== data.name)
+          notify(`${data.name} extension updated!`, 'success')
 
-        setTimeout(() => {
-          send('window:reload')
-        }, 1000)
-      } else {
-        notify(`Failed to update ${data.name}: ${data.error}`, 'error')
-      }
-    }))
+          setTimeout(() => {
+            send('window:reload')
+          }, 1000)
+        } else {
+          notify(`Failed to update ${data.name}: ${data.error}`, 'error')
+        }
+      })
+    )
 
-    unsubs.push(on('extensions:get-github-list', (_e, data) => {
-      loadingGithub = false
-      if (data.success) {
-
-        githubExtensions = data.extensions.filter(g =>
-          !extensions.some(e => e.name.toLowerCase() === g.name.toLowerCase())
-        )
-      }
-    }))
+    unsubs.push(
+      on('extensions:get-github-list', (_e, data) => {
+        loadingGithub = false
+        if (data.success) {
+          githubExtensions = data.extensions.filter(
+            (g) => !extensions.some((e) => e.name.toLowerCase() === g.name.toLowerCase())
+          )
+        }
+      })
+    )
   })
 
-  onDestroy(() => unsubs.forEach(u => u()))
+  onDestroy(() => unsubs.forEach((u) => u()))
 
   function open() {
     showModal = true
@@ -78,7 +92,7 @@
   }
 
   function getUpdate(name) {
-    return $updates.find(u => u.name === name)
+    return $updates.find((u) => u.name === name)
   }
 </script>
 
@@ -86,11 +100,15 @@
 <button
   class="relative p-2 bg-surface-600 hover:bg-surface-600/60 text-[#e3e3e3] transition-all cursor-pointer rounded-full"
   onclick={open}
-  use:tooltip={$updates.length > 0 ? `${$updates.length} extension update${$updates.length !== 1 ? 's' : ''} available` : "Extensions"}
+  use:tooltip={$updates.length > 0
+    ? `${$updates.length} extension update${$updates.length !== 1 ? 's' : ''} available`
+    : 'Extensions'}
 >
   <PuzzleIcon size={16} />
   {#if $updates.length > 0}
-    <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 flex items-center justify-center rounded-full bg-blue-500 text-white text-[9px] font-bold leading-none">
+    <span
+      class="absolute -top-1 -right-1 min-w-4 h-4 px-1 flex items-center justify-center rounded-full bg-blue-500 text-white text-[9px] font-bold leading-none"
+    >
       {$updates.length}
     </span>
   {/if}
@@ -100,7 +118,10 @@
 {#if showModal}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="fixed inset-0 z-999 flex items-center justify-center bg-black/60 backdrop-blur-sm" onclick={close}>
+  <div
+    class="fixed inset-0 z-999 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+    onclick={close}
+  >
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
@@ -118,7 +139,7 @@
             class="p-1.5 rounded-lg hover:bg-surface-600 text-white/40 hover:text-white/70 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             onclick={checkUpdates}
             disabled={checking}
-            use:tooltip={"Check for updates"}
+            use:tooltip={'Check for updates'}
           >
             <RefreshCwIcon size={14} class={checking ? 'animate-spin' : ''} />
           </button>
@@ -138,7 +159,9 @@
         {:else}
           {#each extensions as ext}
             {@const upd = getUpdate(ext.name)}
-            <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-surface-700/50 border border-white/5">
+            <div
+              class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-surface-700/50 border border-white/5"
+            >
               <div class="flex flex-col">
                 <span class="text-sm text-white/80 font-medium capitalize">{ext.name}</span>
                 <span class="text-[10px] text-white/25 font-mono">
@@ -156,7 +179,7 @@
                     <button
                       class="p-1.5 rounded-lg bg-accent-500/20 hover:bg-accent-500/30 text-accent-400 transition-all cursor-pointer"
                       onclick={() => updateExtension(ext.name)}
-                      use:tooltip={"Update to v" + upd.newVersion}
+                      use:tooltip={'Update to v' + upd.newVersion}
                     >
                       <DownloadIcon size={12} />
                     </button>
@@ -173,10 +196,14 @@
       <!-- Add New from GitHub -->
       {#if githubExtensions.length > 0}
         <div class="mt-4 pt-4 border-t border-white/5">
-          <h3 class="text-[10px] font-bold text-white/30 uppercase tracking-widest mb-3">Available on GitHub</h3>
+          <h3 class="text-[10px] font-bold text-white/30 uppercase tracking-widest mb-3">
+            Available on GitHub
+          </h3>
           <div class="space-y-1.5 max-h-50 overflow-y-auto">
             {#each githubExtensions as ext}
-              <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-surface-700/30 border border-white/5">
+              <div
+                class="flex items-center justify-between px-3 py-2 rounded-xl bg-surface-700/30 border border-white/5"
+              >
                 <span class="text-sm text-white/60 capitalize">{ext.name}</span>
                 <button
                   class="p-1.5 rounded-lg bg-accent-500/10 hover:bg-accent-500/20 text-accent-400 transition-all cursor-pointer disabled:opacity-30"
@@ -197,9 +224,13 @@
 
       <!-- Footer -->
       <div class="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
-        <p class="text-[11px] text-white/25">{extensions.length} extension{extensions.length !== 1 ? 's' : ''} loaded</p>
+        <p class="text-[11px] text-white/25">
+          {extensions.length} extension{extensions.length !== 1 ? 's' : ''} loaded
+        </p>
         {#if updates.length > 0}
-          <p class="text-[11px] text-accent-400">{updates.length} update{updates.length !== 1 ? 's' : ''} available</p>
+          <p class="text-[11px] text-accent-400">
+            {updates.length} update{updates.length !== 1 ? 's' : ''} available
+          </p>
         {/if}
       </div>
     </div>

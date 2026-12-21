@@ -92,7 +92,7 @@ export default class BongacamsExtension {
       const ex = await this.extract(nametag, info)
 
       const picked = selresolution
-        ? (ex.resolutions || []).find(r => r.resolution?.height === parseInt(selresolution, 10))
+        ? (ex.resolutions || []).find((r) => r.resolution?.height === parseInt(selresolution, 10))
         : null
       const url = picked?.url || ex.resolutions?.[0]?.url || ex.url
       if (!url) return null

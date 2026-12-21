@@ -1,6 +1,25 @@
 <script>
-  import { onlineCount, recordingCount, totalCount, offlineCount, privateCount, sessionRecordedToday, sessionActiveTime, sessionTotalTime, totalRecordingSize } from '@lib/store.js'
-  import { CircleIcon, CircleDotIcon, ListIcon, Clock, Activity, HardDrive, EyeOff, Lock } from 'lucide-svelte'
+  import {
+    onlineCount,
+    recordingCount,
+    totalCount,
+    offlineCount,
+    privateCount,
+    sessionRecordedToday,
+    sessionActiveTime,
+    sessionTotalTime,
+    totalRecordingSize
+  } from '@lib/store.js'
+  import {
+    CircleIcon,
+    CircleDotIcon,
+    ListIcon,
+    Clock,
+    Activity,
+    HardDrive,
+    EyeOff,
+    Lock
+  } from 'lucide-svelte'
 
   function formatDuration(ms) {
     if (!ms || ms <= 0) return '0s'
@@ -57,7 +76,6 @@
     <span class="font-bold">{$offlineCount}</span>
     <span class="text-gray-400">Offline</span>
   </div>
-
 
   <div class="flex items-center gap-1.5 text-xs text-white">
     <ListIcon size={10} class="text-gray-400" />

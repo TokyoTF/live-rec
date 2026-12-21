@@ -1,4 +1,5 @@
-const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 16_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.5 Mobile/15E148 Safari/604.1'
+const IPAD_UA =
+  'Mozilla/5.0 (iPad; CPU OS 16_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.5 Mobile/15E148 Safari/604.1'
 
 export default class ChaturbateExtension {
   constructor(ExtensionExtra) {
@@ -29,9 +30,9 @@ export default class ChaturbateExtension {
       headers: {
         'X-Requested-With': 'XMLHttpRequest',
         'Content-Type': 'application/x-www-form-urlencoded',
-        'Accept': 'application/json',
+        Accept: 'application/json',
         'User-Agent': IPAD_UA,
-        'Referer': `https://chaturbate.com/${nametag}/`
+        Referer: `https://chaturbate.com/${nametag}/`
       },
       body
     })
@@ -67,7 +68,11 @@ export default class ChaturbateExtension {
         signal: AbortSignal.timeout(10000)
       })
       if (!res.ok) {
-        try { await res.body?.cancel() } catch { /* ignore */ }
+        try {
+          await res.body?.cancel()
+        } catch {
+          /* ignore */
+        }
         return []
       }
       const data = await res.text()
@@ -76,23 +81,25 @@ export default class ChaturbateExtension {
       parser.push(data)
       parser.end()
       const playlists = parser.manifest?.playlists || []
-      return playlists.map(el => {
-        let resolvedUrl = el.uri
-        if (!resolvedUrl.startsWith('http')) {
-          const base = url.substring(0, url.lastIndexOf('/') + 1)
-          resolvedUrl = base + resolvedUrl
-        }
-        let fps = el.attributes?.['FRAME-RATE'] || ''
-        if (!fps && el.attributes?.NAME) {
-          const fpsMatch = el.attributes.NAME.match(/FPS:(\d+)/)
-          if (fpsMatch) fps = fpsMatch[1]
-        }
-        return {
-          resolution: el.attributes?.RESOLUTION,
-          url: resolvedUrl,
-          fps: fps ? Number(fps).toFixed(0) : ''
-        }
-      }).sort((a, b) => (b.resolution?.height || 0) - (a.resolution?.height || 0))
+      return playlists
+        .map((el) => {
+          let resolvedUrl = el.uri
+          if (!resolvedUrl.startsWith('http')) {
+            const base = url.substring(0, url.lastIndexOf('/') + 1)
+            resolvedUrl = base + resolvedUrl
+          }
+          let fps = el.attributes?.['FRAME-RATE'] || ''
+          if (!fps && el.attributes?.NAME) {
+            const fpsMatch = el.attributes.NAME.match(/FPS:(\d+)/)
+            if (fpsMatch) fps = fpsMatch[1]
+          }
+          return {
+            resolution: el.attributes?.RESOLUTION,
+            url: resolvedUrl,
+            fps: fps ? Number(fps).toFixed(0) : ''
+          }
+        })
+        .sort((a, b) => (b.resolution?.height || 0) - (a.resolution?.height || 0))
     } catch {
       return []
     }

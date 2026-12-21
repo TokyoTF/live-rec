@@ -1,6 +1,36 @@
 <script>
-  import { recordingHistory, recordings, sessionRecordedToday, sessionTotalTime, sessionActiveTime, totalRecordingSize, onlineCount, recordingCount, totalCount, getProviderColor, allTimeStats, calendarData, clearCalendarData, notify } from '@lib/store.js'
-  import { BarChart3, Clock, HardDrive, Film, Activity, Globe, Heart, Database, User, ChevronLeft, ChevronRight, Calendar, Search, Trash2 } from 'lucide-svelte'
+  import {
+    recordingHistory,
+    recordings,
+    sessionRecordedToday,
+    sessionTotalTime,
+    sessionActiveTime,
+    totalRecordingSize,
+    onlineCount,
+    recordingCount,
+    totalCount,
+    getProviderColor,
+    allTimeStats,
+    calendarData,
+    clearCalendarData,
+    notify
+  } from '@lib/store.js'
+  import {
+    BarChart3,
+    Clock,
+    HardDrive,
+    Film,
+    Activity,
+    Globe,
+    Heart,
+    Database,
+    User,
+    ChevronLeft,
+    ChevronRight,
+    Calendar,
+    Search,
+    Trash2
+  } from 'lucide-svelte'
 
   let activeTab = $state('overview')
   let modelSortBy = $state('count')
@@ -38,7 +68,9 @@
 
   let todayDuration = $derived(
     $recordingHistory
-      .filter(r => r.timestamp && new Date(r.timestamp).toDateString() === new Date().toDateString())
+      .filter(
+        (r) => r.timestamp && new Date(r.timestamp).toDateString() === new Date().toDateString()
+      )
       .reduce((sum, r) => sum + (r.duration || 0), 0)
   )
 
@@ -66,8 +98,21 @@
     })
   )
 
-  const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December']
-  const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+  const MONTH_NAMES = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December'
+  ]
+  const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
   // Without a heartbeat (`lastSeen`) we can't prove an event continued past
   // the day it started. Legacy events were sometimes closed days later when
@@ -82,14 +127,22 @@
 
   function prevMonth() {
     selectedDay = null
-    if (calMonth === 0) { calMonth = 11; calYear-- }
-    else { calMonth-- }
+    if (calMonth === 0) {
+      calMonth = 11
+      calYear--
+    } else {
+      calMonth--
+    }
   }
 
   function nextMonth() {
     selectedDay = null
-    if (calMonth === 11) { calMonth = 0; calYear++ }
-    else { calMonth++ }
+    if (calMonth === 11) {
+      calMonth = 0
+      calYear++
+    } else {
+      calMonth++
+    }
   }
 
   function goToday() {
@@ -103,7 +156,9 @@
     if (!clearArmed) {
       clearArmed = true
       clearTimeout(clearTimer)
-      clearTimer = setTimeout(() => { clearArmed = false }, 3000)
+      clearTimer = setTimeout(() => {
+        clearArmed = false
+      }, 3000)
       return
     }
     clearTimeout(clearTimer)
@@ -177,17 +232,19 @@
 
   let filteredCalModels = $derived(
     calModelFilter
-      ? calAllModels().filter(m => m.nametag.toLowerCase().includes(calModelFilter.toLowerCase()))
+      ? calAllModels().filter((m) => m.nametag.toLowerCase().includes(calModelFilter.toLowerCase()))
       : calAllModels()
   )
 
   let allModelNames = $derived(
-    Object.entries($allTimeStats.models || {}).map(([name, s]) => ({ name, provider: s.provider })).sort((a, b) => a.name.localeCompare(b.name))
+    Object.entries($allTimeStats.models || {})
+      .map(([name, s]) => ({ name, provider: s.provider }))
+      .sort((a, b) => a.name.localeCompare(b.name))
   )
 
   let filteredDetailModels = $derived(
     detailSearch
-      ? allModelNames.filter(m => m.name.toLowerCase().includes(detailSearch.toLowerCase()))
+      ? allModelNames.filter((m) => m.name.toLowerCase().includes(detailSearch.toLowerCase()))
       : allModelNames
   )
 
@@ -195,13 +252,17 @@
 
   let detailHistory = $derived(
     detailModel
-      ? $recordingHistory.filter(r => r.nametag === detailModel).sort((a, b) => b.timestamp - a.timestamp)
+      ? $recordingHistory
+          .filter((r) => r.nametag === detailModel)
+          .sort((a, b) => b.timestamp - a.timestamp)
       : []
   )
 
   let detailOnlineEvents = $derived(
     detailModel
-      ? ($calendarData.onlineEvents || []).filter(e => e.nametag === detailModel).sort((a, b) => b.onlineAt - a.onlineAt)
+      ? ($calendarData.onlineEvents || [])
+          .filter((e) => e.nametag === detailModel)
+          .sort((a, b) => b.onlineAt - a.onlineAt)
       : []
   )
 
@@ -264,20 +325,29 @@
   <!-- Tabs -->
   <div class="flex items-center gap-1 p-1 bg-surface-800 rounded-full border border-white/5 w-fit">
     <button
-      onclick={() => activeTab = 'overview'}
-      class="px-4 py-1.5 text-[11px] font-bold rounded-full transition-all cursor-pointer {activeTab === 'overview' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/60'}"
+      onclick={() => (activeTab = 'overview')}
+      class="px-4 py-1.5 text-[11px] font-bold rounded-full transition-all cursor-pointer {activeTab ===
+      'overview'
+        ? 'bg-white/10 text-white'
+        : 'text-white/40 hover:text-white/60'}"
     >
       <span class="flex items-center gap-1.5"><BarChart3 size={12} /> Overview</span>
     </button>
     <button
-      onclick={() => activeTab = 'calendar'}
-      class="px-4 py-1.5 text-[11px] font-bold rounded-full transition-all cursor-pointer {activeTab === 'calendar' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/60'}"
+      onclick={() => (activeTab = 'calendar')}
+      class="px-4 py-1.5 text-[11px] font-bold rounded-full transition-all cursor-pointer {activeTab ===
+      'calendar'
+        ? 'bg-white/10 text-white'
+        : 'text-white/40 hover:text-white/60'}"
     >
       <span class="flex items-center gap-1.5"><Calendar size={12} /> Calendar</span>
     </button>
     <button
-      onclick={() => activeTab = 'modeldetail'}
-      class="px-4 py-1.5 text-[11px] font-bold rounded-full transition-all cursor-pointer {activeTab === 'modeldetail' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/60'}"
+      onclick={() => (activeTab = 'modeldetail')}
+      class="px-4 py-1.5 text-[11px] font-bold rounded-full transition-all cursor-pointer {activeTab ===
+      'modeldetail'
+        ? 'bg-white/10 text-white'
+        : 'text-white/40 hover:text-white/60'}"
     >
       <span class="flex items-center gap-1.5"><User size={12} /> Model Detail</span>
     </button>
@@ -325,7 +395,9 @@
 
     <!-- Session Stats -->
     <div class="p-4 rounded-xl bg-surface-800 border border-white/5">
-      <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">Today's Session</h3>
+      <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">
+        Today's Session
+      </h3>
       <div class="grid grid-cols-3 gap-4">
         <div>
           <div class="text-[11px] text-white/40 mb-1">Recordings Today</div>
@@ -348,7 +420,9 @@
       <div class="grid grid-cols-3 gap-4">
         <div>
           <div class="text-[11px] text-white/40 mb-1">Total Duration</div>
-          <div class="text-lg font-bold text-white">{formatDuration($allTimeStats.totalDuration)}</div>
+          <div class="text-lg font-bold text-white">
+            {formatDuration($allTimeStats.totalDuration)}
+          </div>
         </div>
         <div>
           <div class="text-[11px] text-white/40 mb-1">Average Duration</div>
@@ -376,7 +450,9 @@
           <Database size={16} class="text-cyan-400 shrink-0" />
           <div>
             <div class="text-[11px] text-white/40 mb-1">Total Data Recorded</div>
-            <div class="text-lg font-bold text-white">{formatSize($allTimeStats.totalDataRecorded)}</div>
+            <div class="text-lg font-bold text-white">
+              {formatSize($allTimeStats.totalDataRecorded)}
+            </div>
             <div class="text-[10px] text-white/30">all sessions</div>
           </div>
         </div>
@@ -408,7 +484,9 @@
                 <span class="text-xs font-bold text-white">{stats.count}</span>
                 <span class="text-[10px] text-white/40"> recordings</span>
                 <span class="text-[10px] text-white/30 ml-2">{formatDuration(stats.duration)}</span>
-                <span class="text-[10px] text-white/30 ml-2">{formatSize(stats.totalDataRecorded || 0)}</span>
+                <span class="text-[10px] text-white/30 ml-2"
+                  >{formatSize(stats.totalDataRecorded || 0)}</span
+                >
               </div>
             </div>
           {/each}
@@ -424,28 +502,52 @@
           <div class="flex items-center gap-1">
             <span class="text-[10px] text-white/30 mr-1">Sort:</span>
             <button
-              onclick={() => modelSortBy = 'count'}
-              class="px-2 py-0.5 text-[10px] rounded-full transition-all cursor-pointer {modelSortBy === 'count' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/60'}"
-            >Recordings</button>
+              onclick={() => (modelSortBy = 'count')}
+              class="px-2 py-0.5 text-[10px] rounded-full transition-all cursor-pointer {modelSortBy ===
+              'count'
+                ? 'bg-white/10 text-white'
+                : 'text-white/40 hover:text-white/60'}">Recordings</button
+            >
             <button
-              onclick={() => modelSortBy = 'duration'}
-              class="px-2 py-0.5 text-[10px] rounded-full transition-all cursor-pointer {modelSortBy === 'duration' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/60'}"
-            >Duration</button>
+              onclick={() => (modelSortBy = 'duration')}
+              class="px-2 py-0.5 text-[10px] rounded-full transition-all cursor-pointer {modelSortBy ===
+              'duration'
+                ? 'bg-white/10 text-white'
+                : 'text-white/40 hover:text-white/60'}">Duration</button
+            >
             <button
-              onclick={() => modelSortBy = 'size'}
-              class="px-2 py-0.5 text-[10px] rounded-full transition-all cursor-pointer {modelSortBy === 'size' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/60'}"
-            >Size</button>
+              onclick={() => (modelSortBy = 'size')}
+              class="px-2 py-0.5 text-[10px] rounded-full transition-all cursor-pointer {modelSortBy ===
+              'size'
+                ? 'bg-white/10 text-white'
+                : 'text-white/40 hover:text-white/60'}">Size</button
+            >
           </div>
           <span class="text-[10px] text-white/30">{modelStats.length} models</span>
         </div>
         <div class="space-y-1 max-h-80 overflow-y-auto">
           {#each modelStats as [nametag, stats], i}
             {@const color = getProviderColor(stats.provider)}
-            {@const maxValue = modelSortBy === 'count' ? modelStats[0][1].count : modelSortBy === 'duration' ? modelStats[0][1].duration : (modelStats[0][1].totalDataRecorded || 0)}
-            {@const barValue = modelSortBy === 'count' ? stats.count : modelSortBy === 'duration' ? stats.duration : (stats.totalDataRecorded || 0)}
-            <div class="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-surface-700 transition-colors">
+            {@const maxValue =
+              modelSortBy === 'count'
+                ? modelStats[0][1].count
+                : modelSortBy === 'duration'
+                  ? modelStats[0][1].duration
+                  : modelStats[0][1].totalDataRecorded || 0}
+            {@const barValue =
+              modelSortBy === 'count'
+                ? stats.count
+                : modelSortBy === 'duration'
+                  ? stats.duration
+                  : stats.totalDataRecorded || 0}
+            <div
+              class="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-surface-700 transition-colors"
+            >
               <span class="text-[10px] text-white/30 w-5 text-right shrink-0">{i + 1}</span>
-              <div class="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style="background-color: {color}33;">
+              <div
+                class="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+                style="background-color: {color}33;"
+              >
                 <User size={12} style="color: {color};" />
               </div>
               <div class="flex-1 min-w-0">
@@ -462,13 +564,17 @@
                   <div class="text-[10px] text-white/30">duration</div>
                 </div>
                 <div class="text-right w-20">
-                  <div class="text-xs font-bold text-white">{formatSize(stats.totalDataRecorded || 0)}</div>
+                  <div class="text-xs font-bold text-white">
+                    {formatSize(stats.totalDataRecorded || 0)}
+                  </div>
                   <div class="text-[10px] text-white/30">size</div>
                 </div>
                 <div class="w-20 h-1.5 bg-surface-900 rounded-full overflow-hidden shrink-0">
                   <div
                     class="h-full rounded-full transition-all duration-500"
-                    style="width: {maxValue > 0 ? (barValue / maxValue) * 100 : 0}%; background-color: {color};"
+                    style="width: {maxValue > 0
+                      ? (barValue / maxValue) * 100
+                      : 0}%; background-color: {color};"
                   ></div>
                 </div>
               </div>
@@ -477,7 +583,6 @@
         </div>
       </div>
     {/if}
-
   {:else if activeTab === 'calendar'}
     <div class="flex gap-4">
       <!-- Calendar Grid -->
@@ -485,16 +590,25 @@
         <div class="p-4 rounded-xl bg-surface-800 border border-white/5">
           <!-- Month Navigation -->
           <div class="flex items-center justify-between mb-4">
-            <button onclick={prevMonth} class="p-1.5 rounded-lg hover:bg-surface-700 text-white/50 hover:text-white transition-all cursor-pointer">
+            <button
+              onclick={prevMonth}
+              class="p-1.5 rounded-lg hover:bg-surface-700 text-white/50 hover:text-white transition-all cursor-pointer"
+            >
               <ChevronLeft size={16} />
             </button>
             <div class="flex items-center gap-3">
               <h3 class="text-sm font-bold text-white">{MONTH_NAMES[calMonth]} {calYear}</h3>
-              <button onclick={goToday} class="px-2 py-0.5 text-[10px] rounded-md bg-white/10 text-white/60 hover:text-white transition-all cursor-pointer">
+              <button
+                onclick={goToday}
+                class="px-2 py-0.5 text-[10px] rounded-md bg-white/10 text-white/60 hover:text-white transition-all cursor-pointer"
+              >
                 Today
               </button>
             </div>
-            <button onclick={nextMonth} class="p-1.5 rounded-lg hover:bg-surface-700 text-white/50 hover:text-white transition-all cursor-pointer">
+            <button
+              onclick={nextMonth}
+              class="p-1.5 rounded-lg hover:bg-surface-700 text-white/50 hover:text-white transition-all cursor-pointer"
+            >
               <ChevronRight size={16} />
             </button>
           </div>
@@ -513,17 +627,30 @@
                 <div class="aspect-square"></div>
               {:else}
                 {@const isSelected = selectedDay === cell.day}
-                {@const isToday = cell.day === new Date().getDate() && calMonth === new Date().getMonth() && calYear === new Date().getFullYear()}
+                {@const isToday =
+                  cell.day === new Date().getDate() &&
+                  calMonth === new Date().getMonth() &&
+                  calYear === new Date().getFullYear()}
                 <button
-                  onclick={() => selectedDay = isSelected ? null : cell.day}
-                  class="aspect-square rounded-lg p-1 flex flex-col items-center justify-start transition-all cursor-pointer relative {isSelected ? 'bg-white/15 ring-1 ring-white/20' : 'hover:bg-surface-700'} {isToday && !isSelected ? 'ring-1 ring-accent-500/40' : ''}"
+                  onclick={() => (selectedDay = isSelected ? null : cell.day)}
+                  class="aspect-square rounded-lg p-1 flex flex-col items-center justify-start transition-all cursor-pointer relative {isSelected
+                    ? 'bg-white/15 ring-1 ring-white/20'
+                    : 'hover:bg-surface-700'} {isToday && !isSelected
+                    ? 'ring-1 ring-accent-500/40'
+                    : ''}"
                 >
-                  <span class="text-[11px] font-medium {isToday ? 'text-accent-400' : 'text-white/70'}">{cell.day}</span>
+                  <span
+                    class="text-[11px] font-medium {isToday ? 'text-accent-400' : 'text-white/70'}"
+                    >{cell.day}</span
+                  >
                   {#if cell.models.length > 0}
                     <div class="flex flex-wrap gap-0.5 mt-0.5 justify-center">
                       {#each cell.models.slice(0, 6) as m}
                         {@const color = getProviderColor(m.provider)}
-                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {color};"></span>
+                        <span
+                          class="w-1.5 h-1.5 rounded-full shrink-0"
+                          style="background-color: {color};"
+                        ></span>
                       {/each}
                       {#if cell.models.length > 6}
                         <span class="text-[7px] text-white/30">+{cell.models.length - 6}</span>
@@ -556,14 +683,16 @@
         {#if selectedDay}
           <div class="p-4 rounded-xl bg-surface-800 border border-white/5">
             <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">
-              {MONTH_NAMES[calMonth]} {selectedDay}, {calYear}
+              {MONTH_NAMES[calMonth]}
+              {selectedDay}, {calYear}
             </h3>
             {#if selectedDayModels().length > 0}
               <div class="space-y-2">
                 {#each selectedDayModels() as m}
                   {@const color = getProviderColor(m.provider)}
                   <div class="flex items-center gap-2 p-2 rounded-lg bg-surface-900">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"></span>
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"
+                    ></span>
                     <div class="flex-1 min-w-0">
                       <div class="text-xs font-medium text-white truncate">{m.nametag}</div>
                       <div class="text-[10px] text-white/30">{m.provider}</div>
@@ -575,12 +704,16 @@
                 {/each}
               </div>
             {:else}
-              <div class="text-[11px] text-white/30 text-center py-4">No online models this day</div>
+              <div class="text-[11px] text-white/30 text-center py-4">
+                No online models this day
+              </div>
             {/if}
           </div>
         {:else}
           <div class="p-4 rounded-xl bg-surface-800 border border-white/5">
-            <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">Selected Day</h3>
+            <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">
+              Selected Day
+            </h3>
             <div class="text-[11px] text-white/30 text-center py-4">Click a day to see details</div>
           </div>
         {/if}
@@ -596,14 +729,17 @@
                 {#each selectedDayModels() as m}
                   {@const color = getProviderColor(m.provider)}
                   <div class="flex items-center gap-2 py-1">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"></span>
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"
+                    ></span>
                     <span class="text-[11px] text-white/70 truncate">{m.nametag}</span>
                     <span class="text-[9px] text-white/30 ml-auto">{m.provider}</span>
                   </div>
                 {/each}
               </div>
             {:else}
-              <div class="text-[11px] text-white/30 text-center py-2">No online models this day</div>
+              <div class="text-[11px] text-white/30 text-center py-2">
+                No online models this day
+              </div>
             {/if}
           {:else}
             <input
@@ -617,7 +753,8 @@
                 {#each filteredCalModels as m}
                   {@const color = getProviderColor(m.provider)}
                   <div class="flex items-center gap-2 py-1">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"></span>
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"
+                    ></span>
                     <span class="text-[11px] text-white/70 truncate">{m.nametag}</span>
                     <span class="text-[9px] text-white/30 ml-auto">{m.provider}</span>
                   </div>
@@ -630,13 +767,14 @@
         </div>
       </div>
     </div>
-
   {:else if activeTab === 'modeldetail'}
     <div class="flex gap-4">
       <!-- Model Selector Sidebar -->
       <div class="w-64 shrink-0">
         <div class="p-4 rounded-xl bg-surface-800 border border-white/5">
-          <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">Select Model</h3>
+          <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">
+            Select Model
+          </h3>
           <div class="relative mb-3">
             <Search size={12} class="absolute left-2 top-1/2 -translate-y-1/2 text-white/30" />
             <input
@@ -653,11 +791,18 @@
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <div
-                onclick={() => detailModel = m.name}
-                class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all cursor-pointer {isSelected ? 'bg-white/10' : 'hover:bg-surface-700'}"
+                onclick={() => (detailModel = m.name)}
+                class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all cursor-pointer {isSelected
+                  ? 'bg-white/10'
+                  : 'hover:bg-surface-700'}"
               >
-                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"></span>
-                <span class="text-[11px] {isSelected ? 'text-white font-medium' : 'text-white/70'} truncate">{m.name}</span>
+                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {color};"
+                ></span>
+                <span
+                  class="text-[11px] {isSelected
+                    ? 'text-white font-medium'
+                    : 'text-white/70'} truncate">{m.name}</span
+                >
                 <span class="text-[9px] text-white/30 ml-auto shrink-0">{m.provider}</span>
               </div>
             {/each}
@@ -676,7 +821,10 @@
           <!-- Model Header -->
           <div class="p-4 rounded-xl bg-surface-800 border border-white/5 mb-4">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background-color: {color}33;">
+              <div
+                class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                style="background-color: {color}33;"
+              >
                 <User size={20} style="color: {color};" />
               </div>
               <div>
@@ -694,47 +842,80 @@
             </div>
             <div class="p-3 rounded-xl bg-surface-800 border border-white/5">
               <div class="text-[11px] text-white/40 mb-1">Total Duration</div>
-              <div class="text-2xl font-bold text-white">{formatDuration(detailStats.duration)}</div>
+              <div class="text-2xl font-bold text-white">
+                {formatDuration(detailStats.duration)}
+              </div>
             </div>
             <div class="p-3 rounded-xl bg-surface-800 border border-white/5">
               <div class="text-[11px] text-white/40 mb-1">Data Recorded</div>
-              <div class="text-2xl font-bold text-white">{formatSize(detailStats.totalDataRecorded || 0)}</div>
+              <div class="text-2xl font-bold text-white">
+                {formatSize(detailStats.totalDataRecorded || 0)}
+              </div>
             </div>
             <div class="p-3 rounded-xl bg-surface-800 border border-white/5">
               <div class="text-[11px] text-white/40 mb-1">Avg Duration</div>
-              <div class="text-2xl font-bold text-white">{formatDuration(detailStats.count > 0 ? detailStats.duration / detailStats.count : 0)}</div>
+              <div class="text-2xl font-bold text-white">
+                {formatDuration(
+                  detailStats.count > 0 ? detailStats.duration / detailStats.count : 0
+                )}
+              </div>
             </div>
           </div>
 
           <!-- Online Heatmap -->
           <div class="p-4 rounded-xl bg-surface-800 border border-white/5 mb-4">
-            <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">Online Schedule</h3>
+            <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">
+              Online Schedule
+            </h3>
             <div class="overflow-x-auto">
               <div class="inline-block min-w-[600px]">
                 <!-- Hour labels -->
                 <div class="flex gap-0.5 mb-0.5 ml-10">
                   {#each Array(24) as _, h}
-                    <div class="w-[22px] text-center text-[9px] text-white/25 shrink-0">{h === 0 ? '12am' : h < 12 ? h + 'am' : h === 12 ? '12pm' : (h - 12) + 'pm'}</div>
+                    <div class="w-[22px] text-center text-[9px] text-white/25 shrink-0">
+                      {h === 0 ? '12am' : h < 12 ? h + 'am' : h === 12 ? '12pm' : h - 12 + 'pm'}
+                    </div>
                   {/each}
                 </div>
                 <!-- Grid rows -->
-                {#each ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] as dayName, dayIdx}
+                {#each ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as dayName, dayIdx}
                   <div class="flex items-center gap-0.5 mb-0.5">
-                    <span class="w-9 text-[9px] text-white/30 text-right pr-1 shrink-0">{dayName}</span>
+                    <span class="w-9 text-[9px] text-white/30 text-right pr-1 shrink-0"
+                      >{dayName}</span
+                    >
                     {#each Array(24) as _, h}
                       {@const val = detailHeatmap[dayIdx][h]}
                       {@const intensity = detailMaxHeat > 0 ? val / detailMaxHeat : 0}
                       {@const sizeVal = detailHeatmapSizes[dayIdx][h]}
-                      {@const hourLabel = h === 0 ? '12 AM' : h < 12 ? h + ' AM' : h === 12 ? '12 PM' : (h - 12) + ' PM'}
+                      {@const hourLabel =
+                        h === 0
+                          ? '12 AM'
+                          : h < 12
+                            ? h + ' AM'
+                            : h === 12
+                              ? '12 PM'
+                              : h - 12 + ' PM'}
                       <!-- svelte-ignore a11y_no_static_element_interactions -->
                       <div
                         class="w-[22px] h-4 rounded-sm transition-colors shrink-0 cursor-default"
-                        style="background-color: {color}; opacity: {val > 0 ? 0.15 + intensity * 0.85 : 0.08};"
+                        style="background-color: {color}; opacity: {val > 0
+                          ? 0.15 + intensity * 0.85
+                          : 0.08};"
                         onmouseenter={(e) => {
                           const rect = e.target.getBoundingClientRect()
-                          heatTooltip = { show: true, x: rect.left + rect.width / 2, y: rect.top - 8, day: dayName, hour: hourLabel, count: val, size: sizeVal }
+                          heatTooltip = {
+                            show: true,
+                            x: rect.left + rect.width / 2,
+                            y: rect.top - 8,
+                            day: dayName,
+                            hour: hourLabel,
+                            count: val,
+                            size: sizeVal
+                          }
                         }}
-                        onmouseleave={() => { heatTooltip = { ...heatTooltip, show: false } }}
+                        onmouseleave={() => {
+                          heatTooltip = { ...heatTooltip, show: false }
+                        }}
                       ></div>
                     {/each}
                   </div>
@@ -745,34 +926,49 @@
 
           <!-- Recording History -->
           <div class="p-4 rounded-xl bg-surface-800 border border-white/5">
-            <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">Recording History ({detailHistory.length})</h3>
+            <h3 class="text-xs font-bold text-white/60 uppercase tracking-widest mb-3">
+              Recording History ({detailHistory.length})
+            </h3>
             {#if detailHistory.length > 0}
               <div class="space-y-1 max-h-80 overflow-y-auto">
                 {#each detailHistory as rec}
                   {@const date = new Date(rec.timestamp)}
-                  <div class="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-surface-700 transition-colors">
+                  <div
+                    class="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-surface-700 transition-colors"
+                  >
                     <div class="w-12 h-8 rounded overflow-hidden bg-surface-900 shrink-0">
                       {#if rec.thumb}
                         <img
-                          src={rec.thumb?.includes('http') ? rec.thumb : 'liverec://' + rec.thumb?.replace(/\\/g, '/')}
+                          src={rec.thumb?.includes('http')
+                            ? rec.thumb
+                            : 'liverec://' + rec.thumb?.replace(/\\/g, '/')}
                           alt=""
                           class="w-full h-full object-cover"
-                          onerror={(e) => { e.currentTarget.style.display='none'; }}
+                          onerror={(e) => {
+                            e.currentTarget.style.display = 'none'
+                          }}
                         />
                       {/if}
                     </div>
                     <div class="flex-1 min-w-0">
-                      <div class="text-[11px] text-white/70">{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                      <div class="text-[11px] text-white/70">
+                        {date.toLocaleDateString()}
+                        {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </div>
                     </div>
                     <div class="text-right shrink-0">
-                      <div class="text-[11px] font-bold text-white">{formatDuration(rec.duration)}</div>
+                      <div class="text-[11px] font-bold text-white">
+                        {formatDuration(rec.duration)}
+                      </div>
                       <div class="text-[9px] text-white/30">{formatSize(rec.fileSize || 0)}</div>
                     </div>
                   </div>
                 {/each}
               </div>
             {:else}
-              <div class="text-[11px] text-white/30 text-center py-6">No recordings for this model</div>
+              <div class="text-[11px] text-white/30 text-center py-6">
+                No recordings for this model
+              </div>
             {/if}
           </div>
         {:else}
@@ -793,7 +989,9 @@
   >
     <div class="text-[11px] font-bold text-white">{heatTooltip.day} {heatTooltip.hour}</div>
     {#if heatTooltip.count > 0}
-      <div class="text-[10px] text-white/60 mt-0.5">{heatTooltip.count} recording{heatTooltip.count !== 1 ? 's' : ''}</div>
+      <div class="text-[10px] text-white/60 mt-0.5">
+        {heatTooltip.count} recording{heatTooltip.count !== 1 ? 's' : ''}
+      </div>
       <div class="text-[10px] text-white/40">{formatSize(heatTooltip.size)}</div>
     {:else}
       <div class="text-[10px] text-white/30 mt-0.5">No activity</div>

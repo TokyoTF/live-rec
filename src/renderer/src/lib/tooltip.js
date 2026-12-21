@@ -6,7 +6,7 @@ export function tooltip(node, options = {}) {
   function positionTooltip() {
     if (!tooltipElement) return
     const rect = node.getBoundingClientRect()
-    
+
     const viewportWidth = document.documentElement.clientWidth
     const viewportHeight = document.documentElement.clientHeight
     const vw = viewportWidth - 8
@@ -17,24 +17,24 @@ export function tooltip(node, options = {}) {
 
     if (position === 'top') {
       top = rect.top - tooltipElement.offsetHeight - 8
-      left = rect.left + (rect.width / 2) - (tooltipElement.offsetWidth / 2)
+      left = rect.left + rect.width / 2 - tooltipElement.offsetWidth / 2
       if (top < 8) {
         top = rect.bottom + 8
       }
     } else if (position === 'bottom') {
       top = rect.bottom + 8
-      left = rect.left + (rect.width / 2) - (tooltipElement.offsetWidth / 2)
+      left = rect.left + rect.width / 2 - tooltipElement.offsetWidth / 2
       if (top + tooltipElement.offsetHeight > vh) {
         top = rect.top - tooltipElement.offsetHeight - 8
       }
     } else if (position === 'left') {
-      top = rect.top + (rect.height / 2) - (tooltipElement.offsetHeight / 2)
+      top = rect.top + rect.height / 2 - tooltipElement.offsetHeight / 2
       left = rect.left - tooltipElement.offsetWidth - 8
       if (left < 8) {
         left = rect.right + 8
       }
     } else if (position === 'right') {
-      top = rect.top + (rect.height / 2) - (tooltipElement.offsetHeight / 2)
+      top = rect.top + rect.height / 2 - tooltipElement.offsetHeight / 2
       left = rect.right + 8
       if (left + tooltipElement.offsetWidth > vw) {
         left = rect.left - tooltipElement.offsetWidth - 8
@@ -55,17 +55,18 @@ export function tooltip(node, options = {}) {
     if (!text) return
     tooltipElement = document.createElement('div')
     tooltipElement.textContent = text
-    
+
     // Tailwind + Base styling
-    tooltipElement.className = 'fixed z-[9999] px-2.5 py-1.5 text-xs font-semibold text-white bg-surface-700 border border-white/20 rounded-md shadow-xl pointer-events-none opacity-0 transition-opacity duration-200 whitespace-nowrap'
-    
+    tooltipElement.className =
+      'fixed z-[9999] px-2.5 py-1.5 text-xs font-semibold text-white bg-surface-700 border border-white/20 rounded-md shadow-xl pointer-events-none opacity-0 transition-opacity duration-200 whitespace-nowrap'
+
     document.body.appendChild(tooltipElement)
-    
+
     // Force reflow
     void tooltipElement.offsetWidth
     tooltipElement.classList.remove('opacity-0')
     tooltipElement.classList.add('opacity-100')
-    
+
     positionTooltip()
   }
 
@@ -94,8 +95,8 @@ export function tooltip(node, options = {}) {
   return {
     update(newOptions) {
       text = typeof newOptions === 'string' ? newOptions : newOptions?.text
-      position = typeof newOptions === 'string' ? 'top' : (newOptions?.position || 'top')
-      
+      position = typeof newOptions === 'string' ? 'top' : newOptions?.position || 'top'
+
       if (tooltipElement) {
         tooltipElement.textContent = text
         positionTooltip()

@@ -5,7 +5,9 @@
   import { onDestroy } from 'svelte'
 
   let toastsValue = $state([])
-  const unsubscribe = toasts.subscribe(v => { toastsValue = v })
+  const unsubscribe = toasts.subscribe((v) => {
+    toastsValue = v
+  })
   onDestroy(unsubscribe)
 
   const icons = {
@@ -29,7 +31,9 @@
     <div
       in:fly={{ x: 50, duration: 300 }}
       out:fade={{ duration: 200 }}
-      class="flex items-center gap-3 px-4 py-3 rounded-lg border shadow-xl backdrop-blur-md min-w-64 pointer-events-auto {colors[toastItem.type] || colors.info}"
+      class="flex items-center gap-3 px-4 py-3 rounded-lg border shadow-xl backdrop-blur-md min-w-64 pointer-events-auto {colors[
+        toastItem.type
+      ] || colors.info}"
     >
       <div class="flex items-center justify-center p-1 rounded-full bg-black/20">
         <Icon size={16} class="shrink-0" />

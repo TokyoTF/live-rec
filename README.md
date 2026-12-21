@@ -2,7 +2,7 @@
 
 # <img src="https://github.com/user-attachments/assets/2978fd6b-6846-4ebb-9eb6-6e2b5386fd10" width="48" /> Live Rec
 
-### *Record live streams from your favorite platforms — automatically.*
+### _Record live streams from your favorite platforms — automatically._
 
 [![Electron][Electron-badge]][Electron-url]
 [![Svelte][Svelte-badge]][Svelte-url]
@@ -18,6 +18,7 @@
 ---
 
 ## About
+
 **Live Rec** is a desktop application built with Electron that automatically monitors and records live streams from multiple cam platforms. It runs in the system tray, detects when models go online, and starts recording — no manual intervention needed.
 
 Beyond the GUI, an optional **Web Dashboard** lets you control recordings from your phone/TV browser while the app keeps running in the tray. See [Web Dashboard](#web-dashboard).
@@ -43,6 +44,7 @@ Beyond the GUI, an optional **Web Dashboard** lets you control recordings from y
 <td width="50%">
 
 ### Core
+
 - **Auto Recording** — starts when models go live
 - **Manual Recording** — one-click start/stop
 - **Auto Resume** — reconnects after disconnections
@@ -51,8 +53,9 @@ Beyond the GUI, an optional **Web Dashboard** lets you control recordings from y
 
 </td>
 <td width="50%">
-  
+
 ### Tools
+
 - **Mini Player** — floating preview with stats
 - **Recording Stats** — codec, bitrate, FPS, resolution
 - **Session Stats** — tracks daily/total recordings
@@ -65,6 +68,7 @@ Beyond the GUI, an optional **Web Dashboard** lets you control recordings from y
 <td>
 
 ### Settings
+
 - Custom FFmpeg parameters
 - Adjustable status check intervals
 - Max recording file size (auto-split)
@@ -78,6 +82,7 @@ Beyond the GUI, an optional **Web Dashboard** lets you control recordings from y
 <td>
 
 ### Advanced
+
 - Local proxy for Camsoda streams (master-based, keeps audio)
 - Cloudflare bypass for protected sites (impit)
 - Stripchat local HLS proxy (hardcoded pkey)
@@ -103,6 +108,7 @@ The built-in **Stats** panel provides comprehensive insights into your recording
 <td width="50%">
 
 ### Overview
+
 - **Online Count** — models currently live
 - **Recording Count** — active recordings
 - **Current Size** — total data being recorded
@@ -112,6 +118,7 @@ The built-in **Stats** panel provides comprehensive insights into your recording
 <td width="50%">
 
 ### Today's Session
+
 - **Recordings Today** — sessions completed today
 - **Total Duration** — time spent recording today
 - **Active Time** — total app uptime
@@ -122,6 +129,7 @@ The built-in **Stats** panel provides comprehensive insights into your recording
 <td>
 
 ### All Time
+
 - **Total Duration** — cumulative recording time
 - **Average Duration** — mean session length
 - **Unique Models** — distinct models recorded
@@ -132,6 +140,7 @@ The built-in **Stats** panel provides comprehensive insights into your recording
 <td>
 
 ### Breakdowns
+
 - **By Provider** — recordings, duration & size per site
 - **By Model** — individual stats with progress bars
 - Persistent across sessions (stored in config)
@@ -144,14 +153,14 @@ The built-in **Stats** panel provides comprehensive insights into your recording
 
 ## Sites Supported
 
-| Site | Status | Auto-Record | Notes |
-|:---|:---:|:---:|:---|
-| **Bongacams** | ✅ | ✅ | impit (Cloudflare bypass) + local proxy with merged window (BCVProxy) |
-| **Cam4** | ✅ | ✅ | — |
-| **Camsoda** | ✅ | ✅ | Local proxy; records from the master playlist so audio is kept |
-| **Chaturbate** | ✅ | ✅ | impit + local proxy (CBProxy) with merged window & prefetch |
-| **Dreamcam** | ❌ | — | Not implemented |
-| **Stripchat** | ✅ | ✅ | Local HLS proxy (StripchatProxy, hardcoded pkey) |
+| Site           | Status | Auto-Record | Notes                                                                 |
+| :------------- | :----: | :---------: | :-------------------------------------------------------------------- |
+| **Bongacams**  |   ✅   |     ✅      | impit (Cloudflare bypass) + local proxy with merged window (BCVProxy) |
+| **Cam4**       |   ✅   |     ✅      | —                                                                     |
+| **Camsoda**    |   ✅   |     ✅      | Local proxy; records from the master playlist so audio is kept        |
+| **Chaturbate** |   ✅   |     ✅      | impit + local proxy (CBProxy) with merged window & prefetch           |
+| **Dreamcam**   |   ❌   |      —      | Not implemented                                                       |
+| **Stripchat**  |   ✅   |     ✅      | Local HLS proxy (StripchatProxy, hardcoded pkey)                      |
 
 ## Per-Model Rules & Retention
 
@@ -172,25 +181,25 @@ Enable the **Web Dashboard** in Settings (port + optional token) to control Live
 
 **Web Dashboard** features: collapsible icon sidebar (**Models** / **Stats**), live status with recording/online models always on top, search + status filters, thumbnails and REC/STOP controls, and a small JSON API:
 
-| Endpoint | Description |
-|:---|:---|
-| `GET /api/state` | All models with real status + recording state |
-| `GET /api/models?status=online\|recording\|private\|offline` | Filtered model list |
-| `GET /api/stats` | Counts, active size, uptime |
-| `POST /api/start` / `/api/stop` | `{ "nametag": "...", "provider": "..." }` |
-| `POST /api/add` / `/api/remove` | Manage the model list |
-| `POST /api/shutdown` | Quit the app |
+| Endpoint                                                     | Description                                   |
+| :----------------------------------------------------------- | :-------------------------------------------- |
+| `GET /api/state`                                             | All models with real status + recording state |
+| `GET /api/models?status=online\|recording\|private\|offline` | Filtered model list                           |
+| `GET /api/stats`                                             | Counts, active size, uptime                   |
+| `POST /api/start` / `/api/stop`                              | `{ "nametag": "...", "provider": "..." }`     |
+| `POST /api/add` / `/api/remove`                              | Manage the model list                         |
+| `POST /api/shutdown`                                         | Quit the app                                  |
 
 > [!TIP]
 > Set `LIVE_REC_HOME` to relocate the data folder (config, calendar, logs) — handy for portable installs or running an isolated instance.
 
 ## Platform Support
 
-| Platform | Status |
-|:---|:---:|
-| <img src="https://cdn-icons-png.flaticon.com/512/220/220215.png" width="16"/> Windows | ✅ |
-| <img src="https://cdn-icons-png.flaticon.com/512/220/220221.png" width="16"/> Linux | 🚧 |
-| <img src="https://cdn-icons-png.flaticon.com/512/220/220213.png" width="16"/> macOS | 🚧 |
+| Platform                                                                              | Status |
+| :------------------------------------------------------------------------------------ | :----: |
+| <img src="https://cdn-icons-png.flaticon.com/512/220/220215.png" width="16"/> Windows |   ✅   |
+| <img src="https://cdn-icons-png.flaticon.com/512/220/220221.png" width="16"/> Linux   |   🚧   |
+| <img src="https://cdn-icons-png.flaticon.com/512/220/220213.png" width="16"/> macOS   |   🚧   |
 
 ---
 
@@ -243,22 +252,22 @@ The app stores its configuration at `Documents/live-rec/config.json`.
 <details>
 <summary><b>Key Configuration Options</b></summary>
 
-| Key | Type | Description |
-|:---|:---|:---|
-| `savefolder` | `string` | Base path for recordings |
-| `recformat` | `string` | Output format: `mkv` (recommended), `mp4`, `mov`, `ts` (stream copy) or `webm` (live-transcodes to VP9+Opus — heavy CPU) |
-| `dateformat` | `string` | Filename date format |
-| `autocreatefolder` | `boolean` | Auto-create subfolders |
-| `maxrecfilesize` | `number` | Max file size in MB before split |
-| `pauseforprivate` | `boolean` | Pause recording during private shows |
-| `useragent` | `string` | Custom User-Agent for requests |
-| `ffmpegselect` | `string` | Path to ffmpeg binary |
-| `maxrecduration` | `number` | Global max recording length (minutes, 0 = off) |
-| `concatonresume` | `boolean` | Merge segments after private pauses |
-| `retentiondays` | `number` | Auto-delete recordings older than N days (0 = off) |
-| `jellyfinenabled` | `boolean` | Write .nfo/poster and refresh Jellyfin library |
-| `jellyfinurl` / `jellyfinapikey` | `string` | Jellyfin server URL and API key |
-| `webenabled` / `webport` / `webtoken` | `boolean`/`number`/`string` | Web Dashboard toggle, port and access token |
+| Key                                   | Type                        | Description                                                                                                              |
+| :------------------------------------ | :-------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| `savefolder`                          | `string`                    | Base path for recordings                                                                                                 |
+| `recformat`                           | `string`                    | Output format: `mkv` (recommended), `mp4`, `mov`, `ts` (stream copy) or `webm` (live-transcodes to VP9+Opus — heavy CPU) |
+| `dateformat`                          | `string`                    | Filename date format                                                                                                     |
+| `autocreatefolder`                    | `boolean`                   | Auto-create subfolders                                                                                                   |
+| `maxrecfilesize`                      | `number`                    | Max file size in MB before split                                                                                         |
+| `pauseforprivate`                     | `boolean`                   | Pause recording during private shows                                                                                     |
+| `useragent`                           | `string`                    | Custom User-Agent for requests                                                                                           |
+| `ffmpegselect`                        | `string`                    | Path to ffmpeg binary                                                                                                    |
+| `maxrecduration`                      | `number`                    | Global max recording length (minutes, 0 = off)                                                                           |
+| `concatonresume`                      | `boolean`                   | Merge segments after private pauses                                                                                      |
+| `retentiondays`                       | `number`                    | Auto-delete recordings older than N days (0 = off)                                                                       |
+| `jellyfinenabled`                     | `boolean`                   | Write .nfo/poster and refresh Jellyfin library                                                                           |
+| `jellyfinurl` / `jellyfinapikey`      | `string`                    | Jellyfin server URL and API key                                                                                          |
+| `webenabled` / `webport` / `webtoken` | `boolean`/`number`/`string` | Web Dashboard toggle, port and access token                                                                              |
 
 </details>
 
@@ -357,6 +366,7 @@ Stripchat uses a local HLS proxy (StripchatProxy) to rewrite the master playlist
 </div>
 
 <!-- MARKDOWN LINKS & IMAGES -->
+
 [Electron-badge]: https://img.shields.io/badge/Electron-47848F?style=flat-square&logo=electron&logoColor=white&labelColor=47848F
 [Electron-url]: https://electronjs.org/
 [Svelte-badge]: https://img.shields.io/badge/Svelte-FF3E00?style=flat-square&logo=svelte&logoColor=white&labelColor=FF3E00

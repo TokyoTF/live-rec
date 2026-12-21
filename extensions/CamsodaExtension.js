@@ -19,8 +19,8 @@ export default class CamsodaExtension {
     const url = `https://www.camsoda.com/api/v1/video/vtoken/${nametag}?username=guest_${num}`
     const res = await this.extension.fetch(url, {
       headers: {
-        'Referer': 'https://www.camsoda.com/',
-        'Accept': 'application/json'
+        Referer: 'https://www.camsoda.com/',
+        Accept: 'application/json'
       }
     })
     const text = await res.text()
@@ -31,7 +31,8 @@ export default class CamsodaExtension {
     if (!videoData || !videoData.stream_name) return this.status_types.OFFLINE
     const vtokenStatus = videoData.status
     if (vtokenStatus === 'online' && videoData.edge_servers?.length) return this.status_types.ONLINE
-    if (vtokenStatus === 'online' && videoData.private_servers?.length) return this.status_types.PRIVATE
+    if (vtokenStatus === 'online' && videoData.private_servers?.length)
+      return this.status_types.PRIVATE
     return this.status_types.OFFLINE
   }
 
@@ -47,7 +48,7 @@ export default class CamsodaExtension {
     try {
       const url = `https://www.camsoda.com/${nametag}`
       const res = await this.extension.fetch(url, {
-        headers: { 'Referer': 'https://www.camsoda.com/' }
+        headers: { Referer: 'https://www.camsoda.com/' }
       })
       const html = await res.text()
       const match = html.match(/https:\/\/media[^"'\s]*\.webp/)
@@ -68,9 +69,10 @@ export default class CamsodaExtension {
       return this.extension.createResponse({ nametag, status: this.status_types.OFFLINE, thumb })
     }
 
-    const serverList = status === this.status_types.PRIVATE
-      ? (videoData.private_servers || [])
-      : (videoData.edge_servers || [])
+    const serverList =
+      status === this.status_types.PRIVATE
+        ? videoData.private_servers || []
+        : videoData.edge_servers || []
 
     let url = ''
     if (serverList.length && videoData.stream_name) {
@@ -87,10 +89,12 @@ export default class CamsodaExtension {
       return this.extension.createResponse({ nametag, status: this.status_types.OFFLINE, thumb })
     }
 
-    const prefixUrl = url.slice(0, url.indexOf('playlist.m3u8') !== -1 ? url.indexOf('playlist.m3u8') : url.indexOf('index.m3u8'))
-    const resolutions = status === this.status_types.ONLINE
-      ? await this.extension.getResolutions(url, prefixUrl)
-      : []
+    const prefixUrl = url.slice(
+      0,
+      url.indexOf('playlist.m3u8') !== -1 ? url.indexOf('playlist.m3u8') : url.indexOf('index.m3u8')
+    )
+    const resolutions =
+      status === this.status_types.ONLINE ? await this.extension.getResolutions(url, prefixUrl) : []
 
     return this.extension.createResponse({
       nametag,

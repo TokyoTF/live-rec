@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @font-face {
   font-family: 'Inter';
@@ -35,7 +35,6 @@
   --media-border-radius: 0px !important;
 }
 
-
 .plyr__controls {
   padding-top: 1px !important;
 }
@@ -45,7 +44,8 @@
 }
 /* Video.js packaged skin controls live in shadow DOM; pip hiding is handled by skin source if needed. */
 /* ── Base ── */
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   background: var(--color-surface-900);
@@ -84,7 +84,9 @@ html, body {
 
 /* ── Spinner ── */
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 .spinner {
   width: 32px;
@@ -98,8 +100,13 @@ html, body {
 
 /* ── Online pulse ── */
 @keyframes pulse-online {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 .pulse-online {
   animation: pulse-online 2s ease-in-out infinite;
@@ -134,20 +141,20 @@ live-video-neutral-skin {
   right: 0;
   bottom: 0;
   background-color: var(--color-surface-600);
-  transition: .3s;
+  transition: 0.3s;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .slider:before {
   position: absolute;
-  content: "";
+  content: '';
   height: 12px;
   width: 12px;
   left: 2px;
   bottom: 2px;
   background-color: white;
-  transition: .3s;
+  transition: 0.3s;
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }

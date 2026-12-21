@@ -23,13 +23,14 @@ export default class DreamcamExtension {
 
   async getInfo(nametag) {
     const res = await this.requestApi(nametag)
-    const status = res.broadcastStatus == 'public'
-      ? this.status_types.ONLINE
-      : res.broadcastStatus == 'private'
-        ? this.status_types.PRIVATE
-        : res.message == 'Not Found'
-          ? this.status_types.NOT_EXIST
-          : this.status_types.OFFLINE
+    const status =
+      res.broadcastStatus == 'public'
+        ? this.status_types.ONLINE
+        : res.broadcastStatus == 'private'
+          ? this.status_types.PRIVATE
+          : res.message == 'Not Found'
+            ? this.status_types.NOT_EXIST
+            : this.status_types.OFFLINE
 
     return { status, thumb: this.getThumb(res, status), res }
   }

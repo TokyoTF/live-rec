@@ -1,5 +1,13 @@
 <script>
-  import { SettingsIcon, Minus, Square, X, InfoIcon, RotateCwIcon, DownloadIcon } from 'lucide-svelte'
+  import {
+    SettingsIcon,
+    Minus,
+    Square,
+    X,
+    InfoIcon,
+    RotateCwIcon,
+    DownloadIcon
+  } from 'lucide-svelte'
   import { toggleSettings, updateAvailable, updateVersion } from '@lib/store.js'
   import { tooltip } from '@lib/tooltip.js'
   import UpdaterModal from '@components/UpdaterModal.svelte'
@@ -15,7 +23,9 @@
   let extensionsModalOpen = $state(false)
 </script>
 
-<header class="drag-region flex items-center justify-between px-4 py-2.5 bg-surface-800 border-b border-white/5 shrink-0">
+<header
+  class="drag-region flex items-center justify-between px-4 py-2.5 bg-surface-800 border-b border-white/5 shrink-0"
+>
   <div class="flex items-center gap-2.5">
     <img width="30" height="30" src={Logo} alt="" />
     <h1 class="text-sm font-bold text-white">Live Rec</h1>
@@ -33,17 +43,20 @@
   <div class="no-drag flex items-center gap-2">
     <button
       class="p-2 bg-surface-600 hover:bg-surface-600/50 text-[#e3e3e3] transition-all cursor-pointer rounded-full"
-      use:tooltip={"Settings"}
+      use:tooltip={'Settings'}
       onclick={toggleSettings}
     >
       <SettingsIcon size={16} />
     </button>
 
-    <ExtensionsModal bind:showModal={extensionsModalOpen} closeModal={() => (extensionsModalOpen = false)} />
+    <ExtensionsModal
+      bind:showModal={extensionsModalOpen}
+      closeModal={() => (extensionsModalOpen = false)}
+    />
 
     <button
       class="p-2 bg-surface-600 hover:bg-surface-600/50 text-[#e3e3e3] transition-all cursor-pointer rounded-full"
-      use:tooltip={"Reload App"}
+      use:tooltip={'Reload App'}
       onclick={reload}
     >
       <RotateCwIcon size={16} />
@@ -51,7 +64,7 @@
 
     <button
       class="p-2 bg-surface-600 hover:bg-surface-600/50 text-[#e3e3e3] transition-all cursor-pointer rounded-full mr-2"
-      use:tooltip={"About & Updates"}
+      use:tooltip={'About & Updates'}
       onclick={() => (updaterModalOpen = true)}
     >
       <InfoIcon size={16} />
@@ -61,7 +74,7 @@
 
     <button
       class="p-2 hover:bg-surface-600 text-white transition-all cursor-pointer rounded-full"
-      use:tooltip={"Minimize"}
+      use:tooltip={'Minimize'}
       onclick={minimize}
     >
       <Minus size={16} />
@@ -69,7 +82,7 @@
 
     <button
       class="p-2 hover:bg-surface-600 text-white transition-all cursor-pointer rounded-full"
-      use:tooltip={"Maximize"}
+      use:tooltip={'Maximize'}
       onclick={maximize}
     >
       <Square size={16} />
@@ -77,7 +90,7 @@
 
     <button
       class="p-2 hover:bg-[#db3f3f] text-white transition-all cursor-pointer rounded-full"
-      use:tooltip={"Close"}
+      use:tooltip={'Close'}
       onclick={close}
     >
       <X size={16} />
@@ -85,4 +98,4 @@
   </div>
 </header>
 
-<UpdaterModal bind:showModal={updaterModalOpen} closeModal={() => updaterModalOpen = false} />
+<UpdaterModal bind:showModal={updaterModalOpen} closeModal={() => (updaterModalOpen = false)} />

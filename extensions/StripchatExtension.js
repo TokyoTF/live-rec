@@ -28,9 +28,7 @@ export default class StripchatExtension {
     )
     const { id } = await userIdRes.json()
 
-    const camRes = await this.extension.fetch(
-      `https://stripchat.com/api/front/v2/models/${id}/cam`
-    )
+    const camRes = await this.extension.fetch(`https://stripchat.com/api/front/v2/models/${id}/cam`)
     return await camRes.json()
   }
 
@@ -81,7 +79,9 @@ export default class StripchatExtension {
     const masterUrl = `https://edge-hls.doppiocdn.live/hls/${streamName}/master/${streamName}_auto.m3u8`
     const resData = await this.extension.getResolutions(masterUrl, '#', true)
 
-    let resolutions = [], blob, domain
+    let resolutions = [],
+      blob,
+      domain
 
     if (resData && resData.streamdata) {
       domain = resData.streamdata.match(/([a-z0-9-]+)\.doppiocdn\.live/g)[0]
@@ -110,7 +110,7 @@ export default class StripchatExtension {
       url: blob,
       resolutions,
       thumb,
-      force_type:'video/x-mpegUrl'
+      force_type: 'video/x-mpegUrl'
     })
   }
 
@@ -141,7 +141,7 @@ export default class StripchatExtension {
   }
 
   async update(nametag) {
-    const { status,thumb } = await this.getInfo(nametag)
+    const { status, thumb } = await this.getInfo(nametag)
 
     return this.extension.createUpdate({
       status,

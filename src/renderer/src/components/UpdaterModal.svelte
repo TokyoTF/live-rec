@@ -18,38 +18,48 @@
   onMount(() => {
     versionInUse = window.electron.ipcRenderer.sendSync('app:version')
 
-    unsubs.push(on('updater:available', (_e, info) => {
-      status = 'available'
-      updateInfo = info
-      notify(`Update ${info.version} available!`, 'success')
-      showModal = true
-    }))
+    unsubs.push(
+      on('updater:available', (_e, info) => {
+        status = 'available'
+        updateInfo = info
+        notify(`Update ${info.version} available!`, 'success')
+        showModal = true
+      })
+    )
 
-    unsubs.push(on('updater:not-available', () => {
-      status = 'not_available'
-      notify('You are using the latest version.', 'info')
-    }))
+    unsubs.push(
+      on('updater:not-available', () => {
+        status = 'not_available'
+        notify('You are using the latest version.', 'info')
+      })
+    )
 
-    unsubs.push(on('updater:error', (_e, err) => {
-      status = 'error'
-      errorMsg = err
-      notify('Error checking for updates', 'error')
-    }))
+    unsubs.push(
+      on('updater:error', (_e, err) => {
+        status = 'error'
+        errorMsg = err
+        notify('Error checking for updates', 'error')
+      })
+    )
 
-    unsubs.push(on('updater:progress', (_e, prog) => {
-      status = 'downloading'
-      progress = prog.percent
-    }))
+    unsubs.push(
+      on('updater:progress', (_e, prog) => {
+        status = 'downloading'
+        progress = prog.percent
+      })
+    )
 
-    unsubs.push(on('updater:downloaded', (_e, info) => {
-      status = 'downloaded'
-      updateInfo = info
-      notify('Update downloaded and ready to install!', 'success', 0)
-    }))
+    unsubs.push(
+      on('updater:downloaded', (_e, info) => {
+        status = 'downloaded'
+        updateInfo = info
+        notify('Update downloaded and ready to install!', 'success', 0)
+      })
+    )
   })
 
   onDestroy(() => {
-    unsubs.forEach(u => u())
+    unsubs.forEach((u) => u())
   })
 
   function checkUpdate() {
@@ -77,7 +87,10 @@
 {#if showModal}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="fixed inset-0 z-999 flex items-center justify-center bg-black/60 backdrop-blur-sm" onclick={closeModal}>
+  <div
+    class="fixed inset-0 z-999 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+    onclick={closeModal}
+  >
     <div
       class="bg-surface-800 border border-white/10 rounded-2xl p-6 w-100 shadow-2xl shadow-black/40"
       onclick={(e) => e.stopPropagation()}
@@ -94,7 +107,9 @@
       </div>
 
       <!-- Current Version -->
-      <div class="flex items-center gap-3 p-4 mb-6 rounded-xl bg-surface-700/50 border border-white/5">
+      <div
+        class="flex items-center gap-3 p-4 mb-6 rounded-xl bg-surface-700/50 border border-white/5"
+      >
         <div class="p-2 rounded-full bg-surface-600 text-white/70">
           <InfoIcon size={24} />
         </div>
@@ -127,7 +142,9 @@
           <div class="space-y-4">
             <div class="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
               <h3 class="text-sm font-bold text-blue-400 mb-1">New Update Available!</h3>
-              <p class="text-xs text-white/70">Version {updateInfo?.version || 'Unknown'} is ready to download.</p>
+              <p class="text-xs text-white/70">
+                Version {updateInfo?.version || 'Unknown'} is ready to download.
+              </p>
             </div>
             <button
               class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-all cursor-pointer shadow-lg shadow-blue-900/40"
@@ -150,7 +167,9 @@
                 style="width: {progress}%"
               >
                 <!-- Shimmer effect -->
-                <div class="absolute inset-0 bg-linear-to-r from-transparent via-white/30 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]"></div>
+                <div
+                  class="absolute inset-0 bg-linear-to-r from-transparent via-white/30 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]"
+                ></div>
               </div>
             </div>
           </div>
@@ -172,7 +191,9 @@
             <AlertCircleIcon size={32} class="text-red-400 mx-auto" />
             <div>
               <p class="text-sm font-bold text-red-400">Update Failed</p>
-              <p class="text-xs text-white/60 mt-1 line-clamp-2" use:tooltip={errorMsg}>{errorMsg}</p>
+              <p class="text-xs text-white/60 mt-1 line-clamp-2" use:tooltip={errorMsg}>
+                {errorMsg}
+              </p>
             </div>
             <button
               class="px-5 py-2 mt-2 rounded-full bg-surface-700 hover:bg-surface-600 text-white text-xs font-medium transition-all"

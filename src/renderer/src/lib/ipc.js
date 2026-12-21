@@ -11,21 +11,23 @@ let wsReady = false
 const wsQueue = []
 
 // ── Electron IPC adapter ──
-const electronAdapter = isElectron ? {
-  send(channel, data) {
-    window.electron.ipcRenderer.send(channel, data)
-  },
-  invoke(channel, data) {
-    return window.electron.ipcRenderer.invoke(channel, data)
-  },
-  on(channel, callback) {
-    window.electron.ipcRenderer.on(channel, callback)
-    return () => window.electron.ipcRenderer.removeListener(channel, callback)
-  },
-  once(channel, callback) {
-    window.electron.ipcRenderer.once(channel, callback)
-  }
-} : null
+const electronAdapter = isElectron
+  ? {
+      send(channel, data) {
+        window.electron.ipcRenderer.send(channel, data)
+      },
+      invoke(channel, data) {
+        return window.electron.ipcRenderer.invoke(channel, data)
+      },
+      on(channel, callback) {
+        window.electron.ipcRenderer.on(channel, callback)
+        return () => window.electron.ipcRenderer.removeListener(channel, callback)
+      },
+      once(channel, callback) {
+        window.electron.ipcRenderer.once(channel, callback)
+      }
+    }
+  : null
 
 // ── WebSocket adapter ──
 function initWebSocket() {

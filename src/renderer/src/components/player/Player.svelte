@@ -237,6 +237,8 @@
               ></hlsjs-video>
             {:else}
               <!-- svelte-ignore a11y_media_has_caption -->
+              <!-- svelte-ignore a11y_autoplay -->
+              <!-- Autoplay is intentional: desktop Electron app, and onMediaLoadStart sets volume to 0.2. -->
               <video
                 src={mediaSrc}
                 playsinline

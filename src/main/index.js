@@ -26,6 +26,7 @@ import {
   readFileSync,
   readdirSync,
   statSync,
+  unlinkSync
 } from 'node:fs'
 import { pathToFileURL } from 'url'
 import SiteExtra from '../../lib/SiteExtra.js'

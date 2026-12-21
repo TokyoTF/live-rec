@@ -47,7 +47,7 @@ export default class Cam4Extension {
   }
 
   async extract(nametag, cachedData = null) {
-    const { status, thumb, streamInfo } = cachedData || (await this.getInfo(nametag))
+    let { status, thumb, streamInfo } = cachedData || (await this.getInfo(nametag))
 
     if (status === this.status_types.OFFLINE || status === this.status_types.NOT_EXIST) {
       return this.extension.createResponse({ nametag, status, thumb })
